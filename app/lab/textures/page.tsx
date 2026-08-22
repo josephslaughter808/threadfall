@@ -27,7 +27,7 @@ export default function TextureLibrary() {
   return <main className={styles.shell}>
     <header className={styles.header}>
       <a className={styles.brand} href="/"><span>T</span> THREADFALL</a>
-      <nav className={styles.labNav}><a href="/lab">Models</a><a className={styles.currentLab} href="/lab/textures">Textures</a></nav>
+      <nav className={styles.labNav}><a href="/lab">Models</a><a className={styles.currentLab} href="/lab/textures">Textures</a><a href="/lab/composer">Composer</a></nav>
       <a className={styles.returnLink} href="/">Return to story</a>
     </header>
 

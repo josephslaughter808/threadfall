@@ -1,0 +1,121 @@
+"use client";
+
+import { Canvas } from "@react-three/fiber";
+import { ContactShadows, OrbitControls, useGLTF, useTexture } from "@react-three/drei";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { Mesh, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, type Object3D } from "three";
+import { assetCatalog, type LibraryAsset } from "../asset-catalog.generated";
+import { textureCatalog, type TextureAsset } from "../textures/texture-catalog.generated";
+import styles from "./composer.module.css";
+
+type SceneItem = { id: string; assetId: string; textureId: string; position: [number, number, number]; rotationY: number; scale: number; interaction: string };
+type SceneState = { name: string; environment: string; time: string; weather: string; groundTextureId: string; items: SceneItem[] };
+
+const forestPreset: SceneItem[] = [
+  { id: "tree-a", assetId: "kenney-nature:tree_pineDefaultA", textureId: "", position: [-3, 0, -2], rotationY: 15, scale: 1, interaction: "none" },
+  { id: "tree-b", assetId: "kenney-nature:tree_pineDefaultB", textureId: "", position: [3, 0, -2], rotationY: -20, scale: 1, interaction: "none" },
+  { id: "campfire", assetId: "kenney-nature:campfire_stones", textureId: "", position: [0, 0, 0], rotationY: 0, scale: 1, interaction: "inspect" },
+  { id: "cart", assetId: "kenney-fantasy-town:cart", textureId: "", position: [2.2, 0, 1.7], rotationY: -45, scale: 1, interaction: "search" },
+  { id: "wall", assetId: "kenney-fantasy-town:wall-broken", textureId: "polyhaven:castle_brick_01", position: [-2.2, 0, 1.5], rotationY: 30, scale: 1, interaction: "none" },
+];
+
+export default function SceneComposer() {
+  const [scene, setScene] = useState<SceneState>({ name: "Forest Crossroads", environment: "woodland", time: "dusk", weather: "clear", groundTextureId: "polyhaven:forest_ground_04", items: forestPreset });
+  const [selectedId, setSelectedId] = useState("campfire");
+  const [assetSearch, setAssetSearch] = useState("");
+  const [saved, setSaved] = useState(false);
+  const selectedItem = scene.items.find((item) => item.id === selectedId) ?? null;
+  const selectedAsset = selectedItem ? assetCatalog.find((asset) => asset.id === selectedItem.assetId) ?? null : null;
+  const candidates = useMemo(() => {
+    const needle = assetSearch.trim().toLowerCase();
+    return assetCatalog.filter((asset) => !needle || `${asset.name} ${asset.category} ${asset.tags.join(" ")}`.toLowerCase().includes(needle)).slice(0, 24);
+  }, [assetSearch]);
+
+  const updateScene = (changes: Partial<SceneState>) => setScene((current) => ({ ...current, ...changes }));
+  const updateItem = (changes: Partial<SceneItem>) => setScene((current) => ({ ...current, items: current.items.map((item) => item.id === selectedId ? { ...item, ...changes } : item) }));
+  const addAsset = (asset: LibraryAsset) => {
+    const count = scene.items.length + 1;
+    const item: SceneItem = { id: `object-${Date.now()}`, assetId: asset.id, textureId: "", position: [((count * 1.7) % 7) - 3.5, 0, ((count * 2.3) % 7) - 3.5], rotationY: 0, scale: 1, interaction: "none" };
+    updateScene({ items: [...scene.items, item] }); setSelectedId(item.id);
+  };
+  const removeSelected = () => { updateScene({ items: scene.items.filter((item) => item.id !== selectedId) }); setSelectedId(""); };
+  const resetScene = () => { setScene({ name: "Untitled Scene", environment: "neutral", time: "day", weather: "clear", groundTextureId: "polyhaven:grass_path_2", items: [] }); setSelectedId(""); };
+  const saveScene = () => { localStorage.setItem("threadfall.scene-composer", JSON.stringify(scene)); setSaved(true); window.setTimeout(() => setSaved(false), 1800); };
+  const loadScene = () => { const stored = localStorage.getItem("threadfall.scene-composer"); if (stored) { const parsed = JSON.parse(stored) as SceneState; setScene(parsed); setSelectedId(parsed.items[0]?.id ?? ""); } };
+  const exportScene = () => { const url = URL.createObjectURL(new Blob([JSON.stringify(scene, null, 2)], { type: "application/json" })); const link = document.createElement("a"); link.href = url; link.download = `${scene.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "threadfall-scene"}.json`; link.click(); URL.revokeObjectURL(url); };
+
+  return <main className={styles.shell}>
+    <header className={styles.header}><a className={styles.brand} href="/"><span>T</span> THREADFALL</a><nav><a href="/lab">Models</a><a href="/lab/textures">Textures</a><a className={styles.active} href="/lab/composer">Composer</a></nav><a href="/">Return to story</a></header>
+    <section className={styles.titlebar}><div><p>WORLD SYSTEMS / SCENE 001</p><h1>Scene Composer</h1></div><div className={styles.sceneActions}><button onClick={loadScene}>Load saved</button><button onClick={saveScene}>{saved ? "Saved ✓" : "Save locally"}</button><button onClick={exportScene}>Export JSON</button></div></section>
+
+    <section className={styles.composer}>
+      <aside className={styles.libraryPanel}>
+        <div className={styles.panelTitle}><span>01</span><div><small>ASSET REGISTRY</small><strong>Add to scene</strong></div></div>
+        <input className={styles.search} value={assetSearch} onChange={(event) => setAssetSearch(event.target.value)} placeholder="Search 496 models…" />
+        <div className={styles.assetResults}>{candidates.map((asset) => <button key={asset.id} onClick={() => addAsset(asset)}><img src={asset.preview} alt="" loading="lazy" /><span><strong>{asset.name}</strong><small>{asset.category}</small></span><b>+</b></button>)}</div>
+      </aside>
+
+      <div className={styles.stage}>
+        <div className={styles.stageTop}><span>LIVE WORLD PREVIEW</span><b>{scene.items.length} objects · select an object to edit</b></div>
+        <Canvas shadows camera={{ position: [9, 7, 10], fov: 42 }}>
+          <SceneLighting time={scene.time} weather={scene.weather} />
+          <Suspense fallback={null}><Ground textureId={scene.groundTextureId} /><SceneObjects items={scene.items} selectedId={selectedId} onSelect={setSelectedId} /></Suspense>
+          <ContactShadows position={[0, .01, 0]} opacity={.32} scale={24} blur={2.5} far={12} />
+          <gridHelper args={[20, 20, "#807c73", "#aaa59a"]} position={[0, .015, 0]} />
+          <OrbitControls makeDefault minDistance={5} maxDistance={24} maxPolarAngle={Math.PI / 2.03} target={[0, 1, 0]} />
+        </Canvas>
+        <div className={styles.stageHint}>Drag to orbit · Scroll to zoom · Click a model to select</div>
+      </div>
+
+      <aside className={styles.controlPanel}>
+        <div className={styles.panelTitle}><span>02</span><div><small>DIRECTOR CONTROLS</small><strong>Compose world</strong></div></div>
+        <div className={styles.controlScroll}>
+          <fieldset><legend>Scene</legend><label>Name<input value={scene.name} onChange={(event) => updateScene({ name: event.target.value })} /></label><div className={styles.controlGrid}><label>Environment<select value={scene.environment} onChange={(event) => updateScene({ environment: event.target.value })}><option value="woodland">Woodland</option><option value="village">Village</option><option value="ruins">Ruins</option><option value="neutral">Neutral stage</option></select></label><label>Time<select value={scene.time} onChange={(event) => updateScene({ time: event.target.value })}><option value="day">Day</option><option value="dusk">Dusk</option><option value="night">Night</option></select></label></div><label>Weather<select value={scene.weather} onChange={(event) => updateScene({ weather: event.target.value })}><option value="clear">Clear</option><option value="mist">Mist</option><option value="storm">Storm</option></select></label><label>Ground material<select value={scene.groundTextureId} onChange={(event) => updateScene({ groundTextureId: event.target.value })}>{textureCatalog.filter((texture) => ["Ground & Terrain", "Roads & Paths", "Sand & Desert", "Stone & Rock"].includes(texture.category)).map((texture) => <option key={texture.id} value={texture.id}>{texture.name}</option>)}</select></label></fieldset>
+          <fieldset><legend>Scene objects</legend><div className={styles.objectList}>{scene.items.map((item, index) => { const asset = assetCatalog.find((entry) => entry.id === item.assetId); return <button className={item.id === selectedId ? styles.selectedObject : ""} key={item.id} onClick={() => setSelectedId(item.id)}><span>{String(index + 1).padStart(2, "0")}</span><strong>{asset?.name ?? item.assetId}</strong><small>{item.interaction}</small></button>; })}</div></fieldset>
+          {selectedItem && selectedAsset && <fieldset><legend>Selected object</legend><div className={styles.selectedSummary}><img src={selectedAsset.preview} alt="" /><span><strong>{selectedAsset.name}</strong><small>{selectedAsset.category}</small></span><button onClick={removeSelected}>Remove</button></div><TransformFields item={selectedItem} update={updateItem} /><label>Material override<select value={selectedItem.textureId} onChange={(event) => updateItem({ textureId: event.target.value })}><option value="">Original material</option>{textureCatalog.map((texture) => <option key={texture.id} value={texture.id}>{texture.name}</option>)}</select></label><label>Interaction<select value={selectedItem.interaction} onChange={(event) => updateItem({ interaction: event.target.value })}><option value="none">None</option><option value="inspect">Inspect</option><option value="search">Search</option><option value="collect">Collect</option><option value="open">Open</option><option value="talk">Talk</option></select></label></fieldset>}
+          <button className={styles.reset} onClick={resetScene}>Clear scene and start empty</button>
+        </div>
+      </aside>
+    </section>
+    <section className={styles.manifest}><div><p>ENGINE CONTRACT</p><h2>The scene manifest</h2><span>This is the structured format the AI director will eventually produce.</span></div><pre>{JSON.stringify(scene, null, 2)}</pre></section>
+  </main>;
+}
+
+function TransformFields({ item, update }: { item: SceneItem; update: (changes: Partial<SceneItem>) => void }) {
+  const axis = (index: number, value: number) => { const position: [number, number, number] = [...item.position]; position[index] = value; update({ position }); };
+  return <div className={styles.transforms}><label>X<input type="number" step=".25" value={item.position[0]} onChange={(event) => axis(0, Number(event.target.value))} /></label><label>Y<input type="number" step=".25" value={item.position[1]} onChange={(event) => axis(1, Number(event.target.value))} /></label><label>Z<input type="number" step=".25" value={item.position[2]} onChange={(event) => axis(2, Number(event.target.value))} /></label><label>Rotation<input type="number" step="15" value={item.rotationY} onChange={(event) => update({ rotationY: Number(event.target.value) })} /></label><label>Scale<input type="number" min=".1" step=".1" value={item.scale} onChange={(event) => update({ scale: Number(event.target.value) })} /></label></div>;
+}
+
+function SceneLighting({ time, weather }: { time: string; weather: string }) {
+  const colors: Record<string, [string, string, number]> = { day: ["#b8c6c3", "#fff1d2", 3], dusk: ["#8f8a91", "#ffbd7a", 2.4], night: ["#182332", "#809bd0", 1.5] };
+  const [background, light, intensity] = colors[time] ?? colors.day;
+  return <><color attach="background" args={[background]} /><fog attach="fog" args={[background, weather === "mist" ? 7 : 15, weather === "mist" ? 20 : 36]} /><ambientLight intensity={time === "night" ? .7 : 1.4} /><directionalLight castShadow intensity={intensity} color={light} position={[7, 12, 6]} shadow-mapSize={[1024, 1024]} /></>;
+}
+
+function Ground({ textureId }: { textureId: string }) {
+  const asset = textureCatalog.find((texture) => texture.id === textureId) ?? textureCatalog[0];
+  const texture = useTexture(asset.texture);
+  useEffect(() => { texture.wrapS = texture.wrapT = RepeatWrapping; texture.repeat.set(8, 8); texture.colorSpace = SRGBColorSpace; texture.needsUpdate = true; }, [texture]);
+  return <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[20, 20]} /><meshStandardMaterial map={texture} roughness={1} /></mesh>;
+}
+
+function SceneObjects({ items, selectedId, onSelect }: { items: SceneItem[]; selectedId: string; onSelect: (id: string) => void }) {
+  return <>{items.map((item) => { const asset = assetCatalog.find((entry) => entry.id === item.assetId); return asset ? <group key={item.id}><SceneModel item={item} asset={asset} onSelect={() => onSelect(item.id)} />{item.id === selectedId && <mesh position={[item.position[0], .04, item.position[2]]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[.55 * item.scale, .65 * item.scale, 32]} /><meshBasicMaterial color="#d85143" /></mesh>}</group> : null; })}</>;
+}
+
+function SceneModel({ item, asset, onSelect }: { item: SceneItem; asset: LibraryAsset; onSelect: () => void }) {
+  return item.textureId ? <TexturedSceneModel item={item} asset={asset} onSelect={onSelect} /> : <OriginalSceneModel item={item} asset={asset} onSelect={onSelect} />;
+}
+
+function OriginalSceneModel({ item, asset, onSelect }: { item: SceneItem; asset: LibraryAsset; onSelect: () => void }) {
+  const gltf = useGLTF(asset.model); const object = useMemo(() => gltf.scene.clone(true), [gltf.scene]);
+  useEffect(() => object.traverse((child: Object3D) => { if (child instanceof Mesh) { child.castShadow = true; child.receiveShadow = true; } }), [object]);
+  return <primitive object={object} position={item.position} rotation={[0, item.rotationY * Math.PI / 180, 0]} scale={item.scale} onClick={(event: { stopPropagation: () => void }) => { event.stopPropagation(); onSelect(); }} />;
+}
+
+function TexturedSceneModel({ item, asset, onSelect }: { item: SceneItem; asset: LibraryAsset; onSelect: () => void }) {
+  const gltf = useGLTF(asset.model); const textureAsset = textureCatalog.find((texture) => texture.id === item.textureId) ?? textureCatalog[0]; const texture = useTexture(textureAsset.texture);
+  useEffect(() => { texture.wrapS = texture.wrapT = RepeatWrapping; texture.repeat.set(2, 2); texture.colorSpace = SRGBColorSpace; texture.needsUpdate = true; }, [texture]);
+  const object = useMemo(() => { const clone = gltf.scene.clone(true); clone.traverse((child: Object3D) => { if (child instanceof Mesh) { child.castShadow = true; child.receiveShadow = true; child.material = new MeshStandardMaterial({ map: texture, roughness: .85 }); } }); return clone; }, [gltf.scene, texture]);
+  return <primitive object={object} position={item.position} rotation={[0, item.rotationY * Math.PI / 180, 0]} scale={item.scale} onClick={(event: { stopPropagation: () => void }) => { event.stopPropagation(); onSelect(); }} />;
+}
