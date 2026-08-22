@@ -38,7 +38,7 @@ export default function AssetLab() {
     <main className={styles.shell}>
       <header className={styles.header}>
         <a className={styles.brand} href="/"><span>T</span> THREADFALL</a>
-        <div><span>WORLD SYSTEMS</span><i></i><strong>ASSET LIBRARY / 001</strong></div>
+        <nav className={styles.labNav}><a className={styles.currentLab} href="/lab">Models</a><a href="/lab/textures">Textures</a></nav>
         <a className={styles.returnLink} href="/">Return to story</a>
       </header>
 
