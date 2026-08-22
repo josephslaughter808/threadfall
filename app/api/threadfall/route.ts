@@ -107,34 +107,56 @@ export async function POST(request: Request) {
 async function directScene(promptInput: unknown) {
   const prompt = typeof promptInput === "string" ? promptInput.trim().slice(0, 1200) : "";
   if (prompt.length < 8) return Response.json({ error: "Describe the scene you want the AI Director to build." }, { status: 400 });
-  const usefulAssets = assetCatalog.filter((asset) => /tree|rock|wall|bridge|cart|tent|fence|gate|house|building|campfire|lantern|statue|column|mushroom|grass|plant|bush|stump|cactus|canoe|stall|fountain|road|path|bed|table|chair/i.test(`${asset.id} ${asset.name}`)).slice(0, 240);
+  const words = prompt.toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 2);
+  const usefulAssets = assetCatalog.map((asset) => {
+    const text = `${asset.id} ${asset.name} ${asset.category} ${asset.tags.join(" ")}`.toLowerCase();
+    const relevance = words.reduce((score, word) => score + (text.includes(word) ? 4 : 0), 0) + (/tree|rock|wall|bridge|cart|tent|fence|gate|campfire|lantern|statue|column|grass|bush/i.test(text) ? 1 : 0);
+    return { asset, relevance };
+  }).sort((a, b) => b.relevance - a.relevance).slice(0, 48).map(({ asset }) => asset);
   const groundTextures = textureCatalog.filter((texture) => ["Ground & Terrain", "Roads & Paths", "Sand & Desert", "Stone & Rock"].includes(texture.category));
-  const output = await generateStructured<DirectedSceneOutput>({
-    instructions: `You are Threadfall's 3D scene director. Convert the user's location request into a coherent, explorable low-poly scene using only exact IDs from the supplied catalogs. Compose intentional paths, landmarks, boundaries, clusters, and a clear player area. Use 18-32 objects when possible. Keep the central spawn near x 0, z 4 unobstructed. Match terrain to the location: cities and interiors nearly flat; wilderness gently rolling; cliffs and passes strongly elevated. Do not invent asset or texture IDs. Output only the required structured response.`,
-    schemaName: "threadfall_directed_scene",
-    schema: directedSceneSchema,
-    input: {
-      task: "Build an explorable scene manifest from this request.", prompt,
-      availableAssets: usefulAssets.map(({ id, name, category, tags }) => ({ id, name, category, tags })),
-      availableGroundTextures: groundTextures.map(({ id, name, category }) => ({ id, name, category })),
-    },
-  });
-  const assetIds = new Set(assetCatalog.map((asset) => asset.id));
-  const textureIds = new Set(textureCatalog.map((texture) => texture.id));
-  const items = output.items.filter((item) => assetIds.has(item.assetId)).slice(0, 40).map((item, index) => ({
-    id: `ai-${index + 1}`, assetId: item.assetId, textureId: textureIds.has(item.textureId) ? item.textureId : "",
-    position: [Math.max(-8.5, Math.min(8.5, item.x)), 0, Math.max(-8.5, Math.min(8.5, item.z))] as [number, number, number],
-    rotationY: item.rotationY % 360, scale: Math.max(.3, Math.min(2, item.scale)), interaction: item.interaction,
-  }));
-  if (items.length < 8) throw new Error("The AI Director did not return enough usable library assets. Try a more specific location description.");
-  const scene: SceneState = {
-    name: output.name.slice(0, 80), environment: output.environment, time: output.time, weather: output.weather,
-    groundTextureId: textureIds.has(output.groundTextureId) ? output.groundTextureId : "polyhaven:forest_ground_04",
-    terrainSeed: [...prompt].reduce((total, letter) => total + letter.charCodeAt(0), 0) % 10000,
-    terrainAmplitude: Math.max(0, Math.min(2.5, output.terrainAmplitude)), items,
-  };
-  return Response.json({ scene });
+  try {
+    const output = await generateStructured<DirectedSceneOutput>({
+      instructions: `You are Threadfall's 3D scene director. Convert the user's location request into a coherent, explorable low-poly scene using only exact IDs from the supplied catalogs. Compose intentional paths, landmarks, boundaries, clusters, and a clear player area. Use 18-32 objects when possible. Keep the central spawn near x 0, z 4 unobstructed. Match terrain to the location: cities and interiors nearly flat; wilderness gently rolling; cliffs and passes strongly elevated. Do not invent asset or texture IDs. Output only the required structured response.`,
+      schemaName: "threadfall_directed_scene", schema: directedSceneSchema,
+      input: { task: "Build an explorable scene manifest from this request.", prompt, availableAssets: usefulAssets.map(({ id, name, category }) => ({ id, name, category })), availableGroundTextures: groundTextures.map(({ id, name }) => ({ id, name })) },
+    });
+    return Response.json({ scene: validateDirectedScene(output, prompt), director: "cloud" });
+  } catch {
+    return Response.json({ scene: buildLocalScene(prompt, usefulAssets.map((asset) => asset.id)), director: "local", notice: "Built with Threadfall's unlimited local scene engine while cloud AI was unavailable." });
+  }
 }
+
+function validateDirectedScene(output: DirectedSceneOutput, prompt: string): SceneState {
+  const assetIds = new Set(assetCatalog.map((asset) => asset.id)); const textureIds = new Set(textureCatalog.map((texture) => texture.id));
+  const items = output.items.filter((item) => assetIds.has(item.assetId)).slice(0, 40).map((item, index) => ({ id: `ai-${index + 1}`, assetId: item.assetId, textureId: textureIds.has(item.textureId) ? item.textureId : "", position: [Math.max(-8.5, Math.min(8.5, item.x)), 0, Math.max(-8.5, Math.min(8.5, item.z))] as [number, number, number], rotationY: item.rotationY % 360, scale: Math.max(.3, Math.min(2, item.scale)), interaction: item.interaction }));
+  if (items.length < 8) throw new Error("Cloud scene did not contain enough valid assets.");
+  return { name: output.name.slice(0, 80), environment: output.environment, time: output.time, weather: output.weather, groundTextureId: textureIds.has(output.groundTextureId) ? output.groundTextureId : "polyhaven:forest_ground_04", terrainSeed: hashPrompt(prompt), terrainAmplitude: Math.max(0, Math.min(2.5, output.terrainAmplitude)), items };
+}
+
+function buildLocalScene(prompt: string, relevantIds: string[]): SceneState {
+  const lower = prompt.toLowerCase(); const seed = hashPrompt(prompt); let state = seed || 1;
+  const random = () => { state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; };
+  const environment = /city|town|village|market/.test(lower) ? "village" : /ruin|temple|ancient|fort|castle|abandon/.test(lower) ? "ruins" : /forest|wood|grove|jungle|pine/.test(lower) ? "woodland" : "neutral";
+  const time = /night|moon|dark/.test(lower) ? "night" : /dusk|sunset|evening/.test(lower) ? "dusk" : "day";
+  const weather = /storm|rain|thunder/.test(lower) ? "storm" : /mist|fog|haunt/.test(lower) ? "mist" : "clear";
+  const terrainAmplitude = /cliff|mountain|pass|quarry|canyon/.test(lower) ? 1.5 : /city|town|village|square|temple/.test(lower) ? .2 : .7;
+  const groundTextureId = /desert|sand|mayan/.test(lower) ? "polyhaven:aerial_sand" : environment === "ruins" ? "polyhaven:brick_moss_001" : environment === "village" ? "polyhaven:gravel_road" : "polyhaven:forest_ground_04";
+  const validIds = new Set(assetCatalog.map((asset) => asset.id));
+  const choose = (patterns: RegExp[], fallback: string) => relevantIds.find((id) => patterns.some((pattern) => pattern.test(id))) ?? (validIds.has(fallback) ? fallback : assetCatalog[0].id);
+  const treeIds = ["kenney-nature:tree_default", "kenney-nature:tree_oak", "kenney-nature:tree_pineSmallA", time === "night" ? "kenney-nature:tree_default_dark" : "kenney-nature:tree_small"].filter((id) => validIds.has(id));
+  const rockIds = ["kenney-nature:rock_largeA", "kenney-nature:rock_largeB", "kenney-nature:rock_largeC", "kenney-nature:rock_largeD"].filter((id) => validIds.has(id));
+  const brushIds = ["kenney-nature:plant_bush", "kenney-nature:plant_bushDetailed", "kenney-nature:grass_large", "kenney-nature:grass_leafs"].filter((id) => validIds.has(id));
+  const items: SceneState["items"] = []; const add = (assetId: string, x: number, z: number, scale = 1, interaction = "none") => items.push({ id: `local-${items.length + 1}`, assetId, textureId: "", position: [Number(x.toFixed(2)), 0, Number(z.toFixed(2))], rotationY: Math.round(random() * 360), scale: Number(scale.toFixed(2)), interaction });
+  if (environment === "woodland" || environment === "ruins") for (let i = 0; i < 28; i++) { const angle = i / 28 * Math.PI * 2 + random() * .12; const radius = 6.5 + random() * 2; add(treeIds[i % treeIds.length] ?? assetCatalog[0].id, Math.cos(angle) * radius, Math.sin(angle) * radius, .75 + random() * .45); }
+  const landmarkPatterns = /temple|ruin|ancient|mayan/.test(lower) ? [/column/i, /statue/i, /wall/i, /obelisk/i] : /camp/.test(lower) ? [/tent/i, /campfire/i, /log/i] : /market|village|town/.test(lower) ? [/stall/i, /cart/i, /fence/i, /lantern/i] : [/statue/i, /cart/i, /tent/i, /fountain/i];
+  landmarkPatterns.forEach((pattern, index) => { const angle = index / landmarkPatterns.length * Math.PI * 2; add(choose([pattern], relevantIds[index] ?? assetCatalog[0].id), Math.cos(angle) * (1.4 + index * .4), Math.sin(angle) * (1.4 + index * .4) - 1.2, .85 + random() * .35, index === 0 ? "inspect" : "none"); });
+  for (let i = 0; i < 8; i++) { const angle = random() * Math.PI * 2; const radius = 3.3 + random() * 3; add(rockIds[i % rockIds.length] ?? assetCatalog[0].id, Math.cos(angle) * radius, Math.sin(angle) * radius, .55 + random() * .55); }
+  for (let i = 0; i < 10; i++) { const angle = random() * Math.PI * 2; const radius = 2.8 + random() * 4; add(brushIds[i % brushIds.length] ?? assetCatalog[0].id, Math.cos(angle) * radius, Math.sin(angle) * radius, .55 + random() * .5); }
+  const title = prompt.split(/\s+/).slice(0, 7).map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ").replace(/[^a-zA-Z0-9 '\-]/g, "");
+  return { name: title || "Directed World", environment, time, weather, groundTextureId, terrainSeed: seed, terrainAmplitude, items };
+}
+
+function hashPrompt(prompt: string) { return [...prompt].reduce((total, letter, index) => (total + letter.charCodeAt(0) * (index + 1)) % 10000, 0); }
 
 async function createAdventure(input: unknown) {
   const setup = validateSetup(input);

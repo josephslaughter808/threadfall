@@ -21,6 +21,7 @@ export default function SceneComposer() {
   const [directorPrompt, setDirectorPrompt] = useState("A forgotten woodland chapel surrounded by dense pines, broken statues, and a camp left moments ago");
   const [directing, setDirecting] = useState(false);
   const [directorError, setDirectorError] = useState("");
+  const [directorResult, setDirectorResult] = useState("");
   const selectedItem = scene.items.find((item) => item.id === selectedId) ?? null;
   const selectedAsset = selectedItem ? assetCatalog.find((asset) => asset.id === selectedItem.assetId) ?? null : null;
   const candidates = useMemo(() => {
@@ -42,12 +43,12 @@ export default function SceneComposer() {
   const exportScene = () => { const url = URL.createObjectURL(new Blob([JSON.stringify(scene, null, 2)], { type: "application/json" })); const link = document.createElement("a"); link.href = url; link.download = `${scene.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "threadfall-scene"}.json`; link.click(); URL.revokeObjectURL(url); };
   const loadPreset = (presetId: string) => { const preset = scenePresets.find((entry) => entry.id === presetId); if (preset) { const next = sceneFromPreset(preset); setScene(next); setSelectedId(next.items[0]?.id ?? ""); } };
   const generateDirectedScene = async () => {
-    setDirecting(true); setDirectorError(""); setFirstPerson(false);
+    setDirecting(true); setDirectorError(""); setDirectorResult(""); setFirstPerson(false);
     try {
       const response = await fetch("/api/threadfall", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "scene", prompt: directorPrompt }) });
-      const payload = await response.json() as { scene?: SceneState; error?: string };
+      const payload = await response.json() as { scene?: SceneState; error?: string; director?: "cloud" | "local"; notice?: string };
       if (!response.ok || !payload.scene) throw new Error(payload.error || "The AI Director could not build this scene.");
-      setScene(payload.scene); setSelectedId(payload.scene.items[0]?.id ?? "");
+      setScene(payload.scene); setSelectedId(payload.scene.items[0]?.id ?? ""); setDirectorResult(payload.director === "cloud" ? "Cloud AI composed this scene." : payload.notice || "Threadfall's unlimited local engine composed this scene.");
     } catch (error) { setDirectorError(error instanceof Error ? error.message : "The AI Director could not build this scene."); }
     finally { setDirecting(false); }
   };
@@ -55,7 +56,7 @@ export default function SceneComposer() {
   return <main className={styles.shell}>
     <header className={styles.header}><a className={styles.brand} href="/"><span>T</span> THREADFALL</a><nav><a href="/lab">Models</a><a href="/lab/textures">Textures</a><a className={styles.active} href="/lab/composer">Composer</a></nav><a href="/">Return to story</a></header>
     <section className={styles.titlebar}><div><p>WORLD SYSTEMS / SCENE 001</p><h1>Scene Composer</h1></div><div className={styles.sceneActions}><button onClick={loadScene}>Load saved</button><button onClick={saveScene}>{saved ? "Saved ✓" : "Save locally"}</button><button onClick={exportScene}>Export JSON</button></div></section>
-    <section className={styles.aiDirector}><div><p>AI WORLD DIRECTOR · EXPERIMENTAL</p><h2>Describe a place. Let the engine stage it.</h2><span>The AI selects only from Threadfall&apos;s approved model and texture libraries, then hands a validated manifest to the same renderer, terrain, grounding, and collision systems.</span></div><div className={styles.directorForm}><textarea value={directorPrompt} onChange={(event) => setDirectorPrompt(event.target.value)} maxLength={1200} aria-label="Describe a scene for the AI Director" /><button disabled={directing || directorPrompt.trim().length < 8} onClick={generateDirectedScene}>{directing ? "Directing scene…" : "Generate AI scene"}</button>{directorError && <p>{directorError}</p>}</div></section>
+    <section className={styles.aiDirector}><div><p>HYBRID WORLD DIRECTOR · UNLIMITED FALLBACK</p><h2>Describe a place. Let the engine stage it.</h2><span>Cloud AI enhances the composition when available. Threadfall&apos;s built-in scene engine takes over automatically during limits or outages, so generation never stops.</span></div><div className={styles.directorForm}><textarea value={directorPrompt} onChange={(event) => setDirectorPrompt(event.target.value)} maxLength={1200} aria-label="Describe a scene for the AI Director" /><button disabled={directing || directorPrompt.trim().length < 8} onClick={generateDirectedScene}>{directing ? "Directing scene…" : "Generate scene"}</button>{directorError && <p>{directorError}</p>}{directorResult && <p className={styles.directorSuccess}>{directorResult}</p>}</div></section>
     <section className={styles.locationLibrary}><div className={styles.locationHeading}><div><p>LOCATION TEMPLATES</p><h2>20 worlds to build from.</h2></div><span>Load any scene, then change every object and material.</span></div><div className={styles.locationGrid}>{scenePresets.map((preset, index) => { const hero = assetCatalog.find((asset) => asset.id === preset.heroAssetId); const objectCount = sceneFromPreset(preset).items.length; return <button className={scene.name === preset.name ? styles.activeLocation : ""} key={preset.id} onClick={() => loadPreset(preset.id)}><div><img src={hero?.preview} alt="" loading="lazy" /><b>{String(index + 1).padStart(2, "0")}</b></div><small>{preset.environment} · {preset.time}</small><strong>{preset.name}</strong><p>{preset.description}</p><span>{objectCount} objects · Load scene →</span></button>; })}</div></section>
 
     <section className={styles.composer}>
