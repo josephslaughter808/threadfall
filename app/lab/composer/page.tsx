@@ -247,8 +247,33 @@ function groundOffset(object: Object3D, scale: number) {
 function OriginalSceneModel({ item, asset, terrainTilt, onSelect }: { item: SceneItem; asset: LibraryAsset; terrainTilt: [number, number]; onSelect: () => void }) {
   const gltf = useGLTF(asset.model); const object = useMemo(() => gltf.scene.clone(true), [gltf.scene]);
   const baseOffset = useMemo(() => groundOffset(object, item.scale), [object, item.scale]);
-  useEffect(() => object.traverse((child: Object3D) => { if (child instanceof Mesh) { child.castShadow = true; child.receiveShadow = true; } }), [object]);
+  useEffect(() => repairImportedMaterials(object, asset), [object, asset]);
   return <group position={item.position} rotation={[terrainTilt[0], 0, terrainTilt[1]]}><primitive object={object} position={[0, baseOffset, 0]} rotation={[0, item.rotationY * Math.PI / 180, 0]} scale={item.scale} onClick={(event: { stopPropagation: () => void }) => { event.stopPropagation(); onSelect(); }} /></group>;
+}
+
+function repairImportedMaterials(object: Object3D, asset: LibraryAsset) {
+  let materialIndex = 0;
+  object.traverse((child: Object3D) => {
+    if (!(child instanceof Mesh)) return;
+    child.castShadow = true; child.receiveShadow = true;
+    const source = Array.isArray(child.material) ? child.material : [child.material];
+    const repaired = source.map((material) => {
+      if (!(material instanceof MeshStandardMaterial) || material.map || Math.min(material.color.r, material.color.g, material.color.b) < .92) return material;
+      const clone = material.clone(); const identity = `${asset.id} ${asset.category} ${child.name} ${material.name}`.toLowerCase();
+      const palette = /tree|plant|bush|grass|flower|mushroom/.test(identity)
+        ? (/trunk|bark|stem|wood/.test(identity) ? ["#684b32"] : ["#355f3c", "#487849", "#5b8247"])
+        : /rock|stone|wall|bridge|statue|column|obelisk|fountain/.test(identity)
+          ? ["#77766d", "#8b8374", "#666b65"]
+          : /wood|cart|fence|gate|plank|stall|furniture/.test(identity)
+            ? ["#765039", "#8a6040", "#5f4635"]
+            : /roof|tent|banner/.test(identity)
+              ? ["#8a493d", "#a25b45", "#6e5144"]
+              : ["#8a7964", "#6f786b", "#9a6e4e"];
+      clone.color.set(palette[materialIndex++ % palette.length]); clone.roughness = .88; clone.metalness = 0;
+      return clone;
+    });
+    child.material = Array.isArray(child.material) ? repaired : repaired[0];
+  });
 }
 
 function TexturedSceneModel({ item, asset, terrainTilt, onSelect }: { item: SceneItem; asset: LibraryAsset; terrainTilt: [number, number]; onSelect: () => void }) {

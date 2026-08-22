@@ -57,7 +57,7 @@ type DirectedSceneOutput = {
   weather: string;
   groundTextureId: string;
   terrainAmplitude: number;
-  items: Array<{ assetId: string; x: number; z: number; rotationY: number; scale: number; interaction: string; textureId: string }>;
+  items: Array<{ assetId: string; role: "landmark" | "structure" | "boundary" | "vegetation" | "prop" | "clue"; reason: string; x: number; z: number; rotationY: number; scale: number; interaction: string; textureId: string }>;
 };
 
 const directedSceneSchema = {
@@ -75,9 +75,9 @@ const directedSceneSchema = {
       type: "array", minItems: 12, maxItems: 32,
       items: {
         type: "object", additionalProperties: false,
-        required: ["assetId", "x", "z", "rotationY", "scale", "interaction", "textureId"],
+        required: ["assetId", "role", "reason", "x", "z", "rotationY", "scale", "interaction", "textureId"],
         properties: {
-          assetId: { type: "string" }, x: { type: "number" }, z: { type: "number" },
+          assetId: { type: "string" }, role: { type: "string", enum: ["landmark", "structure", "boundary", "vegetation", "prop", "clue"] }, reason: { type: "string" }, x: { type: "number" }, z: { type: "number" },
           rotationY: { type: "number" }, scale: { type: "number", minimum: .3, maximum: 2 },
           interaction: { type: "string", enum: ["none", "inspect", "search", "collect", "open", "talk"] },
           textureId: { type: "string" },
@@ -122,7 +122,7 @@ async function directScene(promptInput: unknown) {
   const groundTextures = textureCatalog.filter((texture) => ["Ground & Terrain", "Roads & Paths", "Sand & Desert", "Stone & Rock"].includes(texture.category));
   try {
     const output = await generateStructured<DirectedSceneOutput>({
-      instructions: `You are Threadfall's 3D scene director. Convert the user's location request into a coherent, believable low-poly place using only exact IDs from the supplied catalogs. Compose one clear focal landmark, a navigable path, irregular ecological clusters, and a readable boundary. Structural pieces must connect into one compact footprint; never scatter isolated walls, roofs, or construction modules. Use no more than four wall pieces. Use wood construction only when explicitly requested. For chapels, shrines, and temples, favor stone columns, statues, obelisks, and restrained broken masonry. Keep the spawn near x 0, z 4 unobstructed. Cities should be nearly flat; wilderness gently rolling; cliffs and passes strongly elevated. Item textureId must always be an empty string because material assignment is handled separately. Do not invent IDs. Output only the required structured response.`,
+      instructions: `You are Threadfall's 3D scene director. Convert the user's location request into a coherent, believable low-poly place using only exact IDs from the supplied catalogs. Every object must declare its spatial role and a concise reason it belongs. Compose one clear focal landmark, a navigable path, irregular ecological clusters, and a readable boundary. Structural pieces must connect into one compact footprint; never scatter isolated walls, roofs, or construction modules. Use no more than four wall pieces. Use wood construction only when explicitly requested. For chapels, shrines, and temples, favor stone columns, statues, obelisks, and restrained broken masonry. Keep the spawn near x 0, z 4 unobstructed. Cities should be nearly flat; wilderness gently rolling; cliffs and passes strongly elevated. Item textureId must always be an empty string because material assignment is handled separately. Do not invent IDs. Output only the required structured response.`,
       schemaName: "threadfall_directed_scene", schema: directedSceneSchema,
       input: { task: "Build an explorable scene manifest from this request.", prompt, availableAssets: usefulAssets.map(({ id, name, category }) => ({ id, name, category })), availableGroundTextures: groundTextures.map(({ id, name }) => ({ id, name })) },
     });
@@ -139,15 +139,26 @@ function validateDirectedScene(output: DirectedSceneOutput, prompt: string): Sce
   const assetIds = new Set(assetCatalog.map((asset) => asset.id)); const textureIds = new Set(textureCatalog.map((texture) => texture.id));
   const wantsWoodConstruction = /wooden|timber|palisade|wood walls?|log cabin/.test(prompt.toLowerCase()); let wallCount = 0;
   const wallSlots: Array<[number, number, number]> = [[-2.2, -2.4, 0], [0, -3.5, 90], [2.2, -2.4, 0], [0, -.9, 90]];
-  const items = output.items.filter((item) => {
+  const accepted = output.items.filter((item) => {
     if (!assetIds.has(item.assetId) || /diagonal|detail-cross|detail-horizontal|arch-top|block-half/i.test(item.assetId)) return false;
     if (!wantsWoodConstruction && /wall-wood/i.test(item.assetId)) return false;
     if (/wall/i.test(item.assetId) && ++wallCount > 4) return false;
     return true;
-  }).slice(0, 40).map((item, index) => {
-    const wallIndex = /wall/i.test(item.assetId) ? Math.max(0, wallCount-- - 1) : -1;
-    const slot = wallIndex >= 0 ? wallSlots[wallIndex % wallSlots.length] : null;
-    return { id: `ai-${index + 1}`, assetId: item.assetId, textureId: "", position: [slot?.[0] ?? Math.max(-8.5, Math.min(8.5, item.x)), 0, slot?.[1] ?? Math.max(-8.5, Math.min(8.5, item.z))] as [number, number, number], rotationY: slot?.[2] ?? item.rotationY % 360, scale: Math.max(.3, Math.min(1.6, item.scale)), interaction: item.interaction };
+  }).slice(0, 40);
+  wallCount = 0; const placed: Array<[number, number]> = [];
+  const items = accepted.map((item, index) => {
+    const identity = item.assetId.toLowerCase();
+    const role = /tree|grass|plant|bush|flower|mushroom/.test(identity) ? "vegetation" : /building|house|bridge/.test(identity) ? "structure" : /wall|fence|gate/.test(identity) ? "boundary" : /statue|obelisk|fountain/.test(identity) ? "landmark" : item.role;
+    const wallIndex = /wall/i.test(identity) ? wallCount++ : -1; const slot = wallIndex >= 0 ? wallSlots[wallIndex] : null;
+    let x = slot?.[0] ?? Math.max(-8.5, Math.min(8.5, item.x)); let z = slot?.[1] ?? Math.max(-8.5, Math.min(8.5, item.z));
+    const radius = Math.hypot(x, z);
+    if (role === "boundary" && radius < 5.8 && wallIndex < 0) { const factor = 6.2 / Math.max(radius, .5); x *= factor; z *= factor; }
+    if (role === "vegetation" && radius < 3.2) { const angle = (hashPrompt(item.reason) + index * 71) * .017; x = Math.cos(angle) * (3.5 + index % 3); z = Math.sin(angle) * (3.5 + index % 3); }
+    if (role === "landmark" && radius > 3.2) { const factor = 2.6 / radius; x *= factor; z *= factor; }
+    if (Math.hypot(x, z - 4) < 1.35) z = 2.55;
+    for (let attempt = 0; attempt < 5 && placed.some(([px, pz]) => Math.hypot(x - px, z - pz) < .55); attempt++) { const angle = (index * 2.17 + attempt * 1.3); x += Math.cos(angle) * .65; z += Math.sin(angle) * .65; }
+    placed.push([x, z]);
+    return { id: `ai-${index + 1}`, assetId: item.assetId, textureId: "", position: [Number(x.toFixed(2)), 0, Number(z.toFixed(2))] as [number, number, number], rotationY: slot?.[2] ?? item.rotationY % 360, scale: Math.max(.3, Math.min(1.6, item.scale)), interaction: role === "clue" && item.interaction === "none" ? "inspect" : item.interaction };
   });
   if (items.length < 8) throw new Error("Cloud scene did not contain enough valid assets.");
   return { name: output.name.slice(0, 80), environment: output.environment, time: output.time, weather: output.weather, groundTextureId: textureIds.has(output.groundTextureId) ? output.groundTextureId : "polyhaven:forest_ground_04", terrainSeed: hashPrompt(prompt), terrainAmplitude: Math.max(0, Math.min(2.5, output.terrainAmplitude)), items };
