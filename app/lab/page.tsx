@@ -9,19 +9,19 @@ import styles from "./lab.module.css";
 
 type AssetId = "crossroads" | "pine-a" | "pine-b" | "pine-small" | "rock" | "campfire" | "mushrooms" | "cart" | "fence" | "lantern" | "ruined-wall" | "road-bend";
 
-const assets: Array<{ id: AssetId; name: string; category: string; source: string; status: string; tags: string[] }> = [
+const assets: Array<{ id: AssetId; name: string; category: string; source: string; status: string; tags: string[]; filename?: string; preview?: string }> = [
   { id: "crossroads", name: "Forest Crossroads", category: "Scene recipe", source: "Kenney Nature + Fantasy Town", status: "11 CC0 assets", tags: ["forest", "outdoor", "hub"] },
-  { id: "pine-a", name: "Pine Tree A", category: "Nature", source: "Kenney Nature Kit", status: "CC0 approved", tags: ["tree", "forest", "pine"] },
-  { id: "pine-b", name: "Pine Tree B", category: "Nature", source: "Kenney Nature Kit", status: "CC0 approved", tags: ["tree", "forest", "pine"] },
-  { id: "pine-small", name: "Small Pine", category: "Nature", source: "Kenney Nature Kit", status: "CC0 approved", tags: ["tree", "young", "pine"] },
-  { id: "rock", name: "Large Rock", category: "Nature", source: "Kenney Nature Kit", status: "CC0 approved", tags: ["rock", "cover", "terrain"] },
-  { id: "campfire", name: "Stone Campfire", category: "Prop", source: "Kenney Nature Kit", status: "CC0 approved", tags: ["fire", "camp", "interactable"] },
-  { id: "mushrooms", name: "Red Mushrooms", category: "Nature", source: "Kenney Nature Kit", status: "CC0 approved", tags: ["mushroom", "forest", "collectible"] },
-  { id: "cart", name: "Merchant Cart", category: "Prop", source: "Kenney Fantasy Town Kit", status: "CC0 approved", tags: ["cart", "travel", "container"] },
-  { id: "fence", name: "Broken Fence", category: "Architecture", source: "Kenney Fantasy Town Kit", status: "CC0 approved", tags: ["fence", "ruin", "boundary"] },
-  { id: "lantern", name: "Town Lantern", category: "Prop", source: "Kenney Fantasy Town Kit", status: "CC0 approved", tags: ["light", "town", "night"] },
-  { id: "ruined-wall", name: "Broken Wall", category: "Architecture", source: "Kenney Fantasy Town Kit", status: "CC0 approved", tags: ["wall", "ruin", "cover"] },
-  { id: "road-bend", name: "Road Bend", category: "Terrain", source: "Kenney Fantasy Town Kit", status: "CC0 approved", tags: ["road", "path", "town"] },
+  { id: "pine-a", name: "Pine Tree A", category: "Nature", source: "Kenney Nature Kit", status: "CC0 approved", tags: ["tree", "forest", "pine"], filename: "tree_pineDefaultA.glb", preview: "/game/previews/tree_pineDefaultA_NE.png" },
+  { id: "pine-b", name: "Pine Tree B", category: "Nature", source: "Kenney Nature Kit", status: "CC0 approved", tags: ["tree", "forest", "pine"], filename: "tree_pineDefaultB.glb", preview: "/game/previews/tree_pineDefaultB_NE.png" },
+  { id: "pine-small", name: "Small Pine", category: "Nature", source: "Kenney Nature Kit", status: "CC0 approved", tags: ["tree", "young", "pine"], filename: "tree_pineSmallA.glb", preview: "/game/previews/tree_pineSmallA_NE.png" },
+  { id: "rock", name: "Large Rock", category: "Nature", source: "Kenney Nature Kit", status: "CC0 approved", tags: ["rock", "cover", "terrain"], filename: "rock_largeA.glb", preview: "/game/previews/rock_largeA_NE.png" },
+  { id: "campfire", name: "Stone Campfire", category: "Prop", source: "Kenney Nature Kit", status: "CC0 approved", tags: ["fire", "camp", "interactable"], filename: "campfire_stones.glb", preview: "/game/previews/campfire_stones_NE.png" },
+  { id: "mushrooms", name: "Red Mushrooms", category: "Nature", source: "Kenney Nature Kit", status: "CC0 approved", tags: ["mushroom", "forest", "collectible"], filename: "mushroom_redGroup.glb", preview: "/game/previews/mushroom_redGroup_NE.png" },
+  { id: "cart", name: "Merchant Cart", category: "Prop", source: "Kenney Fantasy Town Kit", status: "CC0 approved", tags: ["cart", "travel", "container"], filename: "cart.glb", preview: "/game/previews/cart.png" },
+  { id: "fence", name: "Broken Fence", category: "Architecture", source: "Kenney Fantasy Town Kit", status: "CC0 approved", tags: ["fence", "ruin", "boundary"], filename: "fence-broken.glb", preview: "/game/previews/fence-broken.png" },
+  { id: "lantern", name: "Town Lantern", category: "Prop", source: "Kenney Fantasy Town Kit", status: "CC0 approved", tags: ["light", "town", "night"], filename: "lantern.glb", preview: "/game/previews/lantern.png" },
+  { id: "ruined-wall", name: "Broken Wall", category: "Architecture", source: "Kenney Fantasy Town Kit", status: "CC0 approved", tags: ["wall", "ruin", "cover"], filename: "wall-broken.glb", preview: "/game/previews/wall-broken.png" },
+  { id: "road-bend", name: "Road Bend", category: "Terrain", source: "Kenney Fantasy Town Kit", status: "CC0 approved", tags: ["road", "path", "town"], filename: "road-bend.glb", preview: "/game/previews/road-bend.png" },
 ];
 
 export default function AssetLab() {
@@ -41,7 +41,22 @@ export default function AssetLab() {
         <p>Inspect the vocabulary available to Threadfall&apos;s game director. Every approved object receives a stable identity, known behaviors, and safe places where it can appear.</p>
       </section>
 
-      <section className={styles.workspace}>
+      <section className={styles.gallerySection}>
+        <div className={styles.galleryHeading}><div><p>APPROVED LIBRARY</p><h2>Every asset at a glance.</h2></div><span>11 models · 1 scene recipe · CC0 commercial use</span></div>
+        <div className={styles.gallery}>
+          {assets.map((item, index) => (
+            <button key={item.id} onClick={() => { setSelected(item.id); document.getElementById("inspector")?.scrollIntoView({ behavior: "smooth" }); }}>
+              <div className={styles.galleryImage}>{item.preview ? <img src={item.preview} alt={item.name} /> : <span>✦</span>}</div>
+              <small>{String(index + 1).padStart(2, "0")} / {item.category}</small>
+              <strong>{item.name}</strong>
+              <p>{item.source}</p>
+              <code>{item.filename || "threadfall.scene.crossroads"}</code>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className={styles.workspace} id="inspector">
         <aside className={styles.catalog}>
           <div className={styles.catalogHeading}><span>Catalog</span><b>{String(assets.length).padStart(2, "0")} assets</b></div>
           {assets.map((item, index) => (
@@ -73,6 +88,7 @@ export default function AssetLab() {
           <dl>
             <div><dt>Registry ID</dt><dd>{asset.category.toLowerCase().replace(" ", "_")}.{asset.id}</dd></div>
             <div><dt>Source</dt><dd>{asset.source}</dd></div>
+            <div><dt>Original file</dt><dd>{asset.filename || "Threadfall scene recipe"}</dd></div>
             <div><dt>License</dt><dd>CC0 1.0 Universal</dd></div>
             <div><dt>Status</dt><dd><span className={styles.statusDot}></span>{asset.status}</dd></div>
           </dl>
