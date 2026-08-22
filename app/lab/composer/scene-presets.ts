@@ -1,11 +1,11 @@
 export type SceneItem = { id: string; assetId: string; textureId: string; position: [number, number, number]; rotationY: number; scale: number; interaction: string };
-export type SceneState = { name: string; environment: string; time: string; weather: string; groundTextureId: string; items: SceneItem[] };
+export type SceneState = { name: string; environment: string; time: string; weather: string; groundTextureId: string; terrainSeed: number; terrainAmplitude: number; items: SceneItem[] };
 export type ScenePreset = SceneState & { id: string; description: string; heroAssetId: string };
 
 const I = (id: string, assetId: string, x: number, z: number, rotationY = 0, scale = 1, interaction = "none", textureId = ""): SceneItem => ({ id, assetId, textureId, position: [x, 0, z], rotationY, scale, interaction });
 const N = (name: string) => `kenney-nature:${name}`;
 const T = (name: string) => `kenney-fantasy-town:${name}`;
-const P = (id: string, name: string, description: string, environment: string, time: string, weather: string, groundTextureId: string, heroAssetId: string, items: SceneItem[]): ScenePreset => ({ id, name, description, environment, time, weather, groundTextureId, heroAssetId, items });
+const P = (id: string, name: string, description: string, environment: string, time: string, weather: string, groundTextureId: string, heroAssetId: string, items: SceneItem[]): ScenePreset => ({ id, name, description, environment, time, weather, groundTextureId, terrainSeed: [...id].reduce((total, letter) => total + letter.charCodeAt(0), 0), terrainAmplitude: environment === "woodland" ? 1.35 : environment === "ruins" ? 1.1 : environment === "village" ? .8 : .9, heroAssetId, items });
 
 export const scenePresets: ScenePreset[] = [
   P("forest-crossroads", "Forest Crossroads", "A quiet junction where several stories can begin.", "woodland", "dusk", "clear", "polyhaven:forest_ground_04", N("tree_pineDefaultA"), [I("tree-a",N("tree_pineDefaultA"),-3,-2,15),I("tree-b",N("tree_pineDefaultB"),3,-2,-20),I("fire",N("campfire_stones"),0,0,0,1,"inspect"),I("cart",T("cart"),2.2,1.7,-45,1,"search"),I("wall",T("wall-broken"),-2.2,1.5,30,1,"none","polyhaven:castle_brick_01")]),
@@ -31,7 +31,7 @@ export const scenePresets: ScenePreset[] = [
 ];
 
 export function sceneFromPreset(preset: ScenePreset): SceneState {
-  return { name: preset.name, environment: preset.environment, time: preset.time, weather: preset.weather, groundTextureId: preset.groundTextureId, items: [...preset.items, ...environmentDressing(preset)].map((item) => ({ ...item, position: [...item.position] as [number, number, number] })) };
+  return { name: preset.name, environment: preset.environment, time: preset.time, weather: preset.weather, groundTextureId: preset.groundTextureId, terrainSeed: preset.terrainSeed, terrainAmplitude: preset.terrainAmplitude, items: [...preset.items, ...environmentDressing(preset)].map((item) => ({ ...item, position: [...item.position] as [number, number, number] })) };
 }
 
 function environmentDressing(preset: ScenePreset): SceneItem[] {

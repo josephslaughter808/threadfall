@@ -3,7 +3,7 @@
 import { Canvas } from "@react-three/fiber";
 import { ContactShadows, OrbitControls, useGLTF, useTexture } from "@react-three/drei";
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { Mesh, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, type Object3D } from "three";
+import { Mesh, MeshStandardMaterial, PlaneGeometry, RepeatWrapping, SRGBColorSpace, type Object3D } from "three";
 import { assetCatalog, type LibraryAsset } from "../asset-catalog.generated";
 import { textureCatalog, type TextureAsset } from "../textures/texture-catalog.generated";
 import { sceneFromPreset, scenePresets, type SceneItem, type SceneState } from "./scene-presets";
@@ -32,9 +32,9 @@ export default function SceneComposer() {
     updateScene({ items: [...scene.items, item] }); setSelectedId(item.id);
   };
   const removeSelected = () => { updateScene({ items: scene.items.filter((item) => item.id !== selectedId) }); setSelectedId(""); };
-  const resetScene = () => { setScene({ name: "Untitled Scene", environment: "neutral", time: "day", weather: "clear", groundTextureId: "polyhaven:grass_path_2", items: [] }); setSelectedId(""); };
+  const resetScene = () => { setScene({ name: "Untitled Scene", environment: "neutral", time: "day", weather: "clear", groundTextureId: "polyhaven:grass_path_2", terrainSeed: 731, terrainAmplitude: 1.1, items: [] }); setSelectedId(""); };
   const saveScene = () => { localStorage.setItem("threadfall.scene-composer", JSON.stringify(scene)); setSaved(true); window.setTimeout(() => setSaved(false), 1800); };
-  const loadScene = () => { const stored = localStorage.getItem("threadfall.scene-composer"); if (stored) { const parsed = JSON.parse(stored) as SceneState; setScene(parsed); setSelectedId(parsed.items[0]?.id ?? ""); } };
+  const loadScene = () => { const stored = localStorage.getItem("threadfall.scene-composer"); if (stored) { const parsed = JSON.parse(stored) as SceneState; const upgraded = { ...parsed, terrainSeed: parsed.terrainSeed ?? 731, terrainAmplitude: parsed.terrainAmplitude ?? 1.1 }; setScene(upgraded); setSelectedId(upgraded.items[0]?.id ?? ""); } };
   const exportScene = () => { const url = URL.createObjectURL(new Blob([JSON.stringify(scene, null, 2)], { type: "application/json" })); const link = document.createElement("a"); link.href = url; link.download = `${scene.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "threadfall-scene"}.json`; link.click(); URL.revokeObjectURL(url); };
   const loadPreset = (presetId: string) => { const preset = scenePresets.find((entry) => entry.id === presetId); if (preset) { const next = sceneFromPreset(preset); setScene(next); setSelectedId(next.items[0]?.id ?? ""); } };
 
@@ -54,7 +54,7 @@ export default function SceneComposer() {
         <div className={styles.stageTop}><span>LIVE WORLD PREVIEW</span><b>{scene.items.length} objects · select an object to edit</b></div>
         <Canvas shadows camera={{ position: [9, 7, 10], fov: 42 }}>
           <SceneLighting time={scene.time} weather={scene.weather} />
-          <Suspense fallback={null}><Ground textureId={scene.groundTextureId} /><SceneObjects items={scene.items} selectedId={selectedId} onSelect={setSelectedId} /></Suspense>
+          <Suspense fallback={null}><Ground textureId={scene.groundTextureId} terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} /><SceneObjects items={scene.items} selectedId={selectedId} terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} onSelect={setSelectedId} /></Suspense>
           <ContactShadows position={[0, .01, 0]} opacity={.32} scale={24} blur={2.5} far={12} />
           <gridHelper args={[20, 20, "#807c73", "#aaa59a"]} position={[0, .015, 0]} />
           <OrbitControls makeDefault minDistance={5} maxDistance={24} maxPolarAngle={Math.PI / 2.03} target={[0, 1, 0]} />
@@ -66,7 +66,7 @@ export default function SceneComposer() {
         <div className={styles.panelTitle}><span>02</span><div><small>DIRECTOR CONTROLS</small><strong>Compose world</strong></div></div>
         <div className={styles.controlScroll}>
           {selectedItem && selectedAsset && <fieldset className={styles.selectedControls}><legend>Selected object · edit here</legend><div className={styles.selectedSummary}><img src={selectedAsset.preview} alt="" /><span><strong>{selectedAsset.name}</strong><small>{selectedAsset.category}</small></span><button onClick={removeSelected}>Remove</button></div><MaterialEditor item={selectedItem} update={updateItem} /><details><summary>Position, scale & interaction</summary><TransformFields item={selectedItem} update={updateItem} /><label>Interaction<select value={selectedItem.interaction} onChange={(event) => updateItem({ interaction: event.target.value })}><option value="none">None</option><option value="inspect">Inspect</option><option value="search">Search</option><option value="collect">Collect</option><option value="open">Open</option><option value="talk">Talk</option></select></label></details></fieldset>}
-          <fieldset><legend>Scene</legend><label>Name<input value={scene.name} onChange={(event) => updateScene({ name: event.target.value })} /></label><div className={styles.controlGrid}><label>Environment<select value={scene.environment} onChange={(event) => updateScene({ environment: event.target.value })}><option value="woodland">Woodland</option><option value="village">Village</option><option value="ruins">Ruins</option><option value="neutral">Neutral stage</option></select></label><label>Time<select value={scene.time} onChange={(event) => updateScene({ time: event.target.value })}><option value="day">Day</option><option value="dusk">Dusk</option><option value="night">Night</option></select></label></div><label>Weather<select value={scene.weather} onChange={(event) => updateScene({ weather: event.target.value })}><option value="clear">Clear</option><option value="mist">Mist</option><option value="storm">Storm</option></select></label><label>Ground material<select value={scene.groundTextureId} onChange={(event) => updateScene({ groundTextureId: event.target.value })}>{textureCatalog.filter((texture) => ["Ground & Terrain", "Roads & Paths", "Sand & Desert", "Stone & Rock"].includes(texture.category)).map((texture) => <option key={texture.id} value={texture.id}>{texture.name}</option>)}</select></label></fieldset>
+          <fieldset><legend>Scene</legend><label>Name<input value={scene.name} onChange={(event) => updateScene({ name: event.target.value })} /></label><div className={styles.controlGrid}><label>Environment<select value={scene.environment} onChange={(event) => updateScene({ environment: event.target.value })}><option value="woodland">Woodland</option><option value="village">Village</option><option value="ruins">Ruins</option><option value="neutral">Neutral stage</option></select></label><label>Time<select value={scene.time} onChange={(event) => updateScene({ time: event.target.value })}><option value="day">Day</option><option value="dusk">Dusk</option><option value="night">Night</option></select></label></div><label>Weather<select value={scene.weather} onChange={(event) => updateScene({ weather: event.target.value })}><option value="clear">Clear</option><option value="mist">Mist</option><option value="storm">Storm</option></select></label><label>Ground material<select value={scene.groundTextureId} onChange={(event) => updateScene({ groundTextureId: event.target.value })}>{textureCatalog.filter((texture) => ["Ground & Terrain", "Roads & Paths", "Sand & Desert", "Stone & Rock"].includes(texture.category)).map((texture) => <option key={texture.id} value={texture.id}>{texture.name}</option>)}</select></label><label className={styles.terrainControl}><span>Terrain elevation <b>{scene.terrainAmplitude.toFixed(1)}</b></span><input type="range" min="0" max="2.5" step=".1" value={scene.terrainAmplitude} onChange={(event) => updateScene({ terrainAmplitude: Number(event.target.value) })} /></label></fieldset>
           <fieldset><legend>Scene objects</legend><div className={styles.objectList}>{scene.items.map((item, index) => { const asset = assetCatalog.find((entry) => entry.id === item.assetId); return <button className={item.id === selectedId ? styles.selectedObject : ""} key={item.id} onClick={() => setSelectedId(item.id)}><span>{String(index + 1).padStart(2, "0")}</span><strong>{asset?.name ?? item.assetId}</strong><small>{item.interaction}</small></button>; })}</div></fieldset>
           <button className={styles.reset} onClick={resetScene}>Clear scene and start empty</button>
         </div>
@@ -96,15 +96,34 @@ function SceneLighting({ time, weather }: { time: string; weather: string }) {
   return <><color attach="background" args={[background]} /><fog attach="fog" args={[background, weather === "mist" ? 7 : 15, weather === "mist" ? 20 : 36]} /><ambientLight intensity={time === "night" ? .7 : 1.4} /><directionalLight castShadow intensity={intensity} color={light} position={[7, 12, 6]} shadow-mapSize={[1024, 1024]} /></>;
 }
 
-function Ground({ textureId }: { textureId: string }) {
+function Ground({ textureId, terrainSeed, terrainAmplitude }: { textureId: string; terrainSeed: number; terrainAmplitude: number }) {
   const asset = textureCatalog.find((texture) => texture.id === textureId) ?? textureCatalog[0];
   const texture = useTexture(asset.texture);
   useEffect(() => { texture.wrapS = texture.wrapT = RepeatWrapping; texture.repeat.set(8, 8); texture.colorSpace = SRGBColorSpace; texture.needsUpdate = true; }, [texture]);
-  return <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[20, 20]} /><meshStandardMaterial map={texture} roughness={1} /></mesh>;
+  const geometry = useMemo(() => {
+    const plane = new PlaneGeometry(20, 20, 48, 48);
+    const positions = plane.attributes.position;
+    for (let index = 0; index < positions.count; index++) {
+      const x = positions.getX(index); const z = -positions.getY(index);
+      positions.setZ(index, terrainHeight(x, z, terrainSeed, terrainAmplitude));
+    }
+    positions.needsUpdate = true; plane.computeVertexNormals(); return plane;
+  }, [terrainSeed, terrainAmplitude]);
+  return <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} geometry={geometry}><meshStandardMaterial map={texture} roughness={1} /></mesh>;
 }
 
-function SceneObjects({ items, selectedId, onSelect }: { items: SceneItem[]; selectedId: string; onSelect: (id: string) => void }) {
-  return <>{items.map((item) => { const asset = assetCatalog.find((entry) => entry.id === item.assetId); return asset ? <group key={item.id}><SceneModel item={item} asset={asset} onSelect={() => onSelect(item.id)} />{item.id === selectedId && <mesh position={[item.position[0], .04, item.position[2]]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[.55 * item.scale, .65 * item.scale, 32]} /><meshBasicMaterial color="#d85143" /></mesh>}</group> : null; })}</>;
+function SceneObjects({ items, selectedId, terrainSeed, terrainAmplitude, onSelect }: { items: SceneItem[]; selectedId: string; terrainSeed: number; terrainAmplitude: number; onSelect: (id: string) => void }) {
+  return <>{items.map((item) => { const asset = assetCatalog.find((entry) => entry.id === item.assetId); const elevation = terrainHeight(item.position[0], item.position[2], terrainSeed, terrainAmplitude); const groundedItem = { ...item, position: [item.position[0], item.position[1] + elevation, item.position[2]] as [number, number, number] }; return asset ? <group key={item.id}><SceneModel item={groundedItem} asset={asset} onSelect={() => onSelect(item.id)} />{item.id === selectedId && <mesh position={[item.position[0], elevation + .04, item.position[2]]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[.55 * item.scale, .65 * item.scale, 32]} /><meshBasicMaterial color="#d85143" /></mesh>}</group> : null; })}</>;
+}
+
+function terrainHeight(x: number, z: number, seed: number, amplitude: number) {
+  const phase = (seed % 97) / 19;
+  const broad = Math.sin(x * .34 + phase) * .34 + Math.cos(z * .29 - phase * .7) * .3;
+  const cross = Math.sin((x + z) * .22 + phase * .4) * .2;
+  const hillA = Math.exp(-((x - 4.2) ** 2 + (z + 2.8) ** 2) / 13) * .78;
+  const hillB = Math.exp(-((x + 4.8) ** 2 + (z - 3.5) ** 2) / 16) * .65;
+  const hollow = Math.exp(-((x + .5) ** 2 + (z + .2) ** 2) / 18) * .24;
+  return (broad + cross + hillA + hillB - hollow) * amplitude;
 }
 
 function SceneModel({ item, asset, onSelect }: { item: SceneItem; asset: LibraryAsset; onSelect: () => void }) {
