@@ -2,17 +2,26 @@
 
 import { Canvas } from "@react-three/fiber";
 import { ContactShadows, OrbitControls } from "@react-three/drei";
-import { useState } from "react";
+import { useGLTF } from "@react-three/drei";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import type { Object3D } from "three";
 import styles from "./lab.module.css";
 
-type AssetId = "crossroads" | "watchtower" | "pine" | "shrine" | "traveler";
+type AssetId = "crossroads" | "pine-a" | "pine-b" | "pine-small" | "rock" | "campfire" | "mushrooms" | "cart" | "fence" | "lantern" | "ruined-wall" | "road-bend";
 
 const assets: Array<{ id: AssetId; name: string; category: string; source: string; status: string; tags: string[] }> = [
-  { id: "crossroads", name: "Forest Crossroads", category: "Environment", source: "Threadfall prototype", status: "Scene recipe", tags: ["forest", "outdoor", "hub"] },
-  { id: "watchtower", name: "Ruined Watchtower", category: "Architecture", source: "Catalog placeholder", status: "Approved slot", tags: ["ruin", "landmark", "medieval"] },
-  { id: "pine", name: "Low Pine", category: "Nature", source: "Catalog placeholder", status: "Ready for instancing", tags: ["tree", "forest", "cover"] },
-  { id: "shrine", name: "Wayside Shrine", category: "Prop", source: "Catalog placeholder", status: "Interactable", tags: ["clue", "ritual", "stone"] },
-  { id: "traveler", name: "The Traveler", category: "Character", source: "Catalog placeholder", status: "Animation pending", tags: ["npc", "humanoid", "dialogue"] },
+  { id: "crossroads", name: "Forest Crossroads", category: "Scene recipe", source: "Kenney Nature + Fantasy Town", status: "11 CC0 assets", tags: ["forest", "outdoor", "hub"] },
+  { id: "pine-a", name: "Pine Tree A", category: "Nature", source: "Kenney Nature Kit", status: "CC0 approved", tags: ["tree", "forest", "pine"] },
+  { id: "pine-b", name: "Pine Tree B", category: "Nature", source: "Kenney Nature Kit", status: "CC0 approved", tags: ["tree", "forest", "pine"] },
+  { id: "pine-small", name: "Small Pine", category: "Nature", source: "Kenney Nature Kit", status: "CC0 approved", tags: ["tree", "young", "pine"] },
+  { id: "rock", name: "Large Rock", category: "Nature", source: "Kenney Nature Kit", status: "CC0 approved", tags: ["rock", "cover", "terrain"] },
+  { id: "campfire", name: "Stone Campfire", category: "Prop", source: "Kenney Nature Kit", status: "CC0 approved", tags: ["fire", "camp", "interactable"] },
+  { id: "mushrooms", name: "Red Mushrooms", category: "Nature", source: "Kenney Nature Kit", status: "CC0 approved", tags: ["mushroom", "forest", "collectible"] },
+  { id: "cart", name: "Merchant Cart", category: "Prop", source: "Kenney Fantasy Town Kit", status: "CC0 approved", tags: ["cart", "travel", "container"] },
+  { id: "fence", name: "Broken Fence", category: "Architecture", source: "Kenney Fantasy Town Kit", status: "CC0 approved", tags: ["fence", "ruin", "boundary"] },
+  { id: "lantern", name: "Town Lantern", category: "Prop", source: "Kenney Fantasy Town Kit", status: "CC0 approved", tags: ["light", "town", "night"] },
+  { id: "ruined-wall", name: "Broken Wall", category: "Architecture", source: "Kenney Fantasy Town Kit", status: "CC0 approved", tags: ["wall", "ruin", "cover"] },
+  { id: "road-bend", name: "Road Bend", category: "Terrain", source: "Kenney Fantasy Town Kit", status: "CC0 approved", tags: ["road", "path", "town"] },
 ];
 
 export default function AssetLab() {
@@ -42,7 +51,7 @@ export default function AssetLab() {
               <i>→</i>
             </button>
           ))}
-          <div className={styles.importNote}><span>Next import</span><p>Quaternius nature, characters, and animation packs. Kenney town and dungeon modules.</p></div>
+          <div className={styles.importNote}><span>Imported library</span><p>Real GLB models from Kenney&apos;s CC0 Nature and Fantasy Town kits. Original license files ship with Threadfall.</p></div>
         </aside>
 
         <div className={styles.viewport}>
@@ -52,7 +61,7 @@ export default function AssetLab() {
             <fog attach="fog" args={["#c9c3b5", 12, 28]} />
             <ambientLight intensity={1.5} />
             <directionalLight castShadow intensity={3} position={[5, 9, 4]} shadow-mapSize={[1024, 1024]} />
-            <Preview asset={selected} />
+            <Suspense fallback={null}><Preview asset={selected} /></Suspense>
             <ContactShadows position={[0, -0.02, 0]} opacity={0.35} scale={14} blur={2.2} far={6} />
             <OrbitControls makeDefault minDistance={4} maxDistance={15} maxPolarAngle={Math.PI / 2.05} target={[0, 1.2, 0]} />
           </Canvas>
@@ -62,8 +71,9 @@ export default function AssetLab() {
         <aside className={styles.inspector}>
           <p>SELECTED ASSET</p><h2>{asset.name}</h2>
           <dl>
-            <div><dt>Registry ID</dt><dd>{asset.category.toLowerCase()}.{asset.id}</dd></div>
+            <div><dt>Registry ID</dt><dd>{asset.category.toLowerCase().replace(" ", "_")}.{asset.id}</dd></div>
             <div><dt>Source</dt><dd>{asset.source}</dd></div>
+            <div><dt>License</dt><dd>CC0 1.0 Universal</dd></div>
             <div><dt>Status</dt><dd><span className={styles.statusDot}></span>{asset.status}</dd></div>
           </dl>
           <p>DIRECTOR TAGS</p><div className={styles.tags}>{asset.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
@@ -83,10 +93,7 @@ function Preview({ asset }: { asset: AssetId }) {
     <group>
       <Ground />
       {asset === "crossroads" && <Crossroads />}
-      {asset === "watchtower" && <Watchtower />}
-      {asset === "pine" && <Pine position={[0, 0, 0]} scale={1.5} />}
-      {asset === "shrine" && <Shrine />}
-      {asset === "traveler" && <Traveler />}
+      {asset !== "crossroads" && <LibraryAsset id={asset} position={[0, 0, 0]} display />}
     </group>
   );
 }
@@ -96,21 +103,48 @@ function Ground() {
 }
 
 function Crossroads() {
-  return <group><Pine position={[-2.8, 0, -1.6]} /><Pine position={[2.7, 0, -2]} scale={1.2} /><Pine position={[-3.2, 0, 2]} scale={0.8} /><Pine position={[3.1, 0, 1.6]} scale={0.9} /><Shrine /><mesh receiveShadow position={[0, .015, 0]} rotation={[-Math.PI / 2, 0, Math.PI / 4]}><planeGeometry args={[1.1, 11]} /><meshStandardMaterial color="#9e8d6e" /></mesh><mesh receiveShadow position={[0, .02, 0]} rotation={[-Math.PI / 2, 0, -Math.PI / 4]}><planeGeometry args={[1.1, 11]} /><meshStandardMaterial color="#9e8d6e" /></mesh></group>;
+  return <group>
+    <LibraryAsset id="pine-a" position={[-2.8, 0, -1.6]} />
+    <LibraryAsset id="pine-b" position={[2.7, 0, -2]} rotation={[0, .7, 0]} />
+    <LibraryAsset id="pine-small" position={[-3.2, 0, 2]} />
+    <LibraryAsset id="pine-a" position={[3.1, 0, 1.6]} rotation={[0, 1.4, 0]} />
+    <LibraryAsset id="rock" position={[-1.8, 0, .9]} scale={.7} />
+    <LibraryAsset id="campfire" position={[.7, 0, .6]} />
+    <LibraryAsset id="mushrooms" position={[-.8, 0, -1.4]} />
+    <LibraryAsset id="cart" position={[1.8, 0, -1.1]} rotation={[0, -.6, 0]} />
+    <LibraryAsset id="fence" position={[-1.8, 0, -2.2]} rotation={[0, .55, 0]} />
+    <LibraryAsset id="lantern" position={[1.1, 0, 2.3]} />
+    <LibraryAsset id="ruined-wall" position={[-2.5, 0, .2]} rotation={[0, 1.1, 0]} />
+  </group>;
 }
 
-function Pine({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
-  return <group position={position} scale={scale}><mesh castShadow position={[0, .8, 0]}><cylinderGeometry args={[.16, .22, 1.6, 6]} /><meshStandardMaterial color="#594535" /></mesh>{[1.25, 1.8, 2.3].map((y, i) => <mesh castShadow key={y} position={[0, y, 0]}><coneGeometry args={[1.05 - i * .2, 1.45, 7]} /><meshStandardMaterial color={i % 2 ? "#304f3c" : "#3e6248"} /></mesh>)}</group>;
+const models: Record<Exclude<AssetId, "crossroads">, string> = {
+  "pine-a": "/game/kenney/nature/tree_pineDefaultA.glb",
+  "pine-b": "/game/kenney/nature/tree_pineDefaultB.glb",
+  "pine-small": "/game/kenney/nature/tree_pineSmallA.glb",
+  rock: "/game/kenney/nature/rock_largeA.glb",
+  campfire: "/game/kenney/nature/campfire_stones.glb",
+  mushrooms: "/game/kenney/nature/mushroom_redGroup.glb",
+  cart: "/game/kenney/fantasy-town/cart.glb",
+  fence: "/game/kenney/fantasy-town/fence-broken.glb",
+  lantern: "/game/kenney/fantasy-town/lantern.glb",
+  "ruined-wall": "/game/kenney/fantasy-town/wall-broken.glb",
+  "road-bend": "/game/kenney/fantasy-town/road-bend.glb",
+};
+
+function LibraryAsset({ id, position, rotation = [0, 0, 0], scale = 1, display = false }: { id: Exclude<AssetId, "crossroads">; position: [number, number, number]; rotation?: [number, number, number]; scale?: number; display?: boolean }) {
+  const gltf = useGLTF(models[id]);
+  const object = useMemo(() => gltf.scene.clone(true), [gltf.scene]);
+  useEffect(() => {
+    object.traverse((child: Object3D) => {
+      if ("castShadow" in child) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+      }
+    });
+  }, [object]);
+  const displayScale = display && id === "lantern" ? 2.2 : display && id.includes("pine") ? 1.5 : display ? 1.3 : scale;
+  return <primitive object={object} position={position} rotation={rotation} scale={displayScale} />;
 }
 
-function Shrine() {
-  return <group position={[0, 0, 0]}><mesh castShadow position={[0, .25, 0]}><cylinderGeometry args={[.8, 1, .5, 6]} /><meshStandardMaterial color="#77766c" /></mesh><mesh castShadow position={[0, 1.15, 0]}><boxGeometry args={[.28, 1.6, .28]} /><meshStandardMaterial color="#8b887b" /></mesh><mesh castShadow position={[0, 1.82, 0]}><dodecahedronGeometry args={[.48, 0]} /><meshStandardMaterial color="#9b4b3e" /></mesh></group>;
-}
-
-function Watchtower() {
-  return <group><mesh castShadow position={[0, 1.6, 0]}><cylinderGeometry args={[1.4, 1.75, 3.2, 7, 1, true]} /><meshStandardMaterial color="#777267" side={2} /></mesh><mesh castShadow position={[.8, 3.35, 0]} rotation={[0, 0, .16]}><boxGeometry args={[1.8, .45, 1.8]} /><meshStandardMaterial color="#5e5b54" /></mesh><Pine position={[-2.3, 0, 1.4]} scale={0.75} /></group>;
-}
-
-function Traveler() {
-  return <group position={[0, 0, 0]}><mesh castShadow position={[0, 1.65, 0]}><icosahedronGeometry args={[.38, 1]} /><meshStandardMaterial color="#b98b6d" flatShading /></mesh><mesh castShadow position={[0, .9, 0]}><coneGeometry args={[.7, 1.45, 7]} /><meshStandardMaterial color="#7e2e29" /></mesh><mesh castShadow position={[-.25, .18, 0]}><boxGeometry args={[.24, .75, .3]} /><meshStandardMaterial color="#343b37" /></mesh><mesh castShadow position={[.25, .18, 0]}><boxGeometry args={[.24, .75, .3]} /><meshStandardMaterial color="#343b37" /></mesh></group>;
-}
+Object.values(models).forEach((url) => useGLTF.preload(url));
