@@ -10,6 +10,9 @@ import {
   validateSetup,
 } from "../../lib/threadfall";
 import { generateStructured } from "../../lib/groq";
+import { assetCatalog } from "../../lab/asset-catalog.generated";
+import { textureCatalog } from "../../lab/textures/texture-catalog.generated";
+import type { SceneState } from "../../lab/composer/scene-presets";
 
 const DIRECTOR_RULES = `
 Role: You are Threadfall's narrative director for a choice-driven interactive story.
@@ -47,11 +50,49 @@ type OpeningOutput = {
   opening: Parameters<typeof toScene>[0];
 };
 
+type DirectedSceneOutput = {
+  name: string;
+  environment: string;
+  time: string;
+  weather: string;
+  groundTextureId: string;
+  terrainAmplitude: number;
+  items: Array<{ assetId: string; x: number; z: number; rotationY: number; scale: number; interaction: string; textureId: string }>;
+};
+
+const directedSceneSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["name", "environment", "time", "weather", "groundTextureId", "terrainAmplitude", "items"],
+  properties: {
+    name: { type: "string" },
+    environment: { type: "string", enum: ["woodland", "village", "ruins", "neutral"] },
+    time: { type: "string", enum: ["day", "dusk", "night"] },
+    weather: { type: "string", enum: ["clear", "mist", "storm"] },
+    groundTextureId: { type: "string" },
+    terrainAmplitude: { type: "number", minimum: 0, maximum: 2.5 },
+    items: {
+      type: "array", minItems: 12, maxItems: 32,
+      items: {
+        type: "object", additionalProperties: false,
+        required: ["assetId", "x", "z", "rotationY", "scale", "interaction", "textureId"],
+        properties: {
+          assetId: { type: "string" }, x: { type: "number" }, z: { type: "number" },
+          rotationY: { type: "number" }, scale: { type: "number", minimum: .3, maximum: 2 },
+          interaction: { type: "string", enum: ["none", "inspect", "search", "collect", "open", "talk"] },
+          textureId: { type: "string" },
+        },
+      },
+    },
+  },
+};
+
 export async function POST(request: Request) {
   try {
-    const body = (await request.json()) as { type?: string; setup?: unknown; adventure?: unknown; action?: unknown };
+    const body = (await request.json()) as { type?: string; setup?: unknown; adventure?: unknown; action?: unknown; prompt?: unknown };
     if (body.type === "create") return await createAdventure(body.setup);
     if (body.type === "turn") return await continueAdventure(body.adventure, body.action);
+    if (body.type === "scene") return await directScene(body.prompt);
     return Response.json({ error: "Unknown Threadfall request." }, { status: 400 });
   } catch (error) {
     const rawMessage = error instanceof Error ? error.message : "Threadfall encountered an unexpected error.";
@@ -61,6 +102,38 @@ export async function POST(request: Request) {
       : rawMessage;
     return Response.json({ error: message }, { status: quotaError ? 402 : 500 });
   }
+}
+
+async function directScene(promptInput: unknown) {
+  const prompt = typeof promptInput === "string" ? promptInput.trim().slice(0, 1200) : "";
+  if (prompt.length < 8) return Response.json({ error: "Describe the scene you want the AI Director to build." }, { status: 400 });
+  const usefulAssets = assetCatalog.filter((asset) => /tree|rock|wall|bridge|cart|tent|fence|gate|house|building|campfire|lantern|statue|column|mushroom|grass|plant|bush|stump|cactus|canoe|stall|fountain|road|path|bed|table|chair/i.test(`${asset.id} ${asset.name}`)).slice(0, 240);
+  const groundTextures = textureCatalog.filter((texture) => ["Ground & Terrain", "Roads & Paths", "Sand & Desert", "Stone & Rock"].includes(texture.category));
+  const output = await generateStructured<DirectedSceneOutput>({
+    instructions: `You are Threadfall's 3D scene director. Convert the user's location request into a coherent, explorable low-poly scene using only exact IDs from the supplied catalogs. Compose intentional paths, landmarks, boundaries, clusters, and a clear player area. Use 18-32 objects when possible. Keep the central spawn near x 0, z 4 unobstructed. Match terrain to the location: cities and interiors nearly flat; wilderness gently rolling; cliffs and passes strongly elevated. Do not invent asset or texture IDs. Output only the required structured response.`,
+    schemaName: "threadfall_directed_scene",
+    schema: directedSceneSchema,
+    input: {
+      task: "Build an explorable scene manifest from this request.", prompt,
+      availableAssets: usefulAssets.map(({ id, name, category, tags }) => ({ id, name, category, tags })),
+      availableGroundTextures: groundTextures.map(({ id, name, category }) => ({ id, name, category })),
+    },
+  });
+  const assetIds = new Set(assetCatalog.map((asset) => asset.id));
+  const textureIds = new Set(textureCatalog.map((texture) => texture.id));
+  const items = output.items.filter((item) => assetIds.has(item.assetId)).slice(0, 40).map((item, index) => ({
+    id: `ai-${index + 1}`, assetId: item.assetId, textureId: textureIds.has(item.textureId) ? item.textureId : "",
+    position: [Math.max(-8.5, Math.min(8.5, item.x)), 0, Math.max(-8.5, Math.min(8.5, item.z))] as [number, number, number],
+    rotationY: item.rotationY % 360, scale: Math.max(.3, Math.min(2, item.scale)), interaction: item.interaction,
+  }));
+  if (items.length < 8) throw new Error("The AI Director did not return enough usable library assets. Try a more specific location description.");
+  const scene: SceneState = {
+    name: output.name.slice(0, 80), environment: output.environment, time: output.time, weather: output.weather,
+    groundTextureId: textureIds.has(output.groundTextureId) ? output.groundTextureId : "polyhaven:forest_ground_04",
+    terrainSeed: [...prompt].reduce((total, letter) => total + letter.charCodeAt(0), 0) % 10000,
+    terrainAmplitude: Math.max(0, Math.min(2.5, output.terrainAmplitude)), items,
+  };
+  return Response.json({ scene });
 }
 
 async function createAdventure(input: unknown) {
