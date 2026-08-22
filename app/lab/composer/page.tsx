@@ -3,7 +3,7 @@
 import { Canvas } from "@react-three/fiber";
 import { ContactShadows, OrbitControls, useGLTF, useTexture } from "@react-three/drei";
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { Mesh, MeshStandardMaterial, PlaneGeometry, RepeatWrapping, SRGBColorSpace, type Object3D } from "three";
+import { Box3, Mesh, MeshStandardMaterial, PlaneGeometry, RepeatWrapping, SRGBColorSpace, type Object3D } from "three";
 import { assetCatalog, type LibraryAsset } from "../asset-catalog.generated";
 import { textureCatalog, type TextureAsset } from "../textures/texture-catalog.generated";
 import { sceneFromPreset, scenePresets, type SceneItem, type SceneState } from "./scene-presets";
@@ -113,7 +113,13 @@ function Ground({ textureId, terrainSeed, terrainAmplitude }: { textureId: strin
 }
 
 function SceneObjects({ items, selectedId, terrainSeed, terrainAmplitude, onSelect }: { items: SceneItem[]; selectedId: string; terrainSeed: number; terrainAmplitude: number; onSelect: (id: string) => void }) {
-  return <>{items.map((item) => { const asset = assetCatalog.find((entry) => entry.id === item.assetId); const elevation = terrainHeight(item.position[0], item.position[2], terrainSeed, terrainAmplitude); const groundedItem = { ...item, position: [item.position[0], item.position[1] + elevation, item.position[2]] as [number, number, number] }; return asset ? <group key={item.id}><SceneModel item={groundedItem} asset={asset} onSelect={() => onSelect(item.id)} />{item.id === selectedId && <mesh position={[item.position[0], elevation + .04, item.position[2]]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[.55 * item.scale, .65 * item.scale, 32]} /><meshBasicMaterial color="#d85143" /></mesh>}</group> : null; })}</>;
+  return <>{items.map((item) => {
+    const asset = assetCatalog.find((entry) => entry.id === item.assetId);
+    const elevation = terrainHeight(item.position[0], item.position[2], terrainSeed, terrainAmplitude);
+    const tilt = terrainTilt(item.position[0], item.position[2], terrainSeed, terrainAmplitude);
+    const groundedItem = { ...item, position: [item.position[0], item.position[1] + elevation, item.position[2]] as [number, number, number] };
+    return asset ? <group key={item.id}><SceneModel item={groundedItem} asset={asset} terrainTilt={tilt} onSelect={() => onSelect(item.id)} />{item.id === selectedId && <mesh position={[item.position[0], elevation + .04, item.position[2]]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[.55 * item.scale, .65 * item.scale, 32]} /><meshBasicMaterial color="#d85143" /></mesh>}</group> : null;
+  })}</>;
 }
 
 function terrainHeight(x: number, z: number, seed: number, amplitude: number) {
@@ -126,19 +132,33 @@ function terrainHeight(x: number, z: number, seed: number, amplitude: number) {
   return (broad + cross + hillA + hillB - hollow) * amplitude;
 }
 
-function SceneModel({ item, asset, onSelect }: { item: SceneItem; asset: LibraryAsset; onSelect: () => void }) {
-  return item.textureId ? <TexturedSceneModel item={item} asset={asset} onSelect={onSelect} /> : <OriginalSceneModel item={item} asset={asset} onSelect={onSelect} />;
+function terrainTilt(x: number, z: number, seed: number, amplitude: number): [number, number] {
+  const step = .12;
+  const slopeX = (terrainHeight(x + step, z, seed, amplitude) - terrainHeight(x - step, z, seed, amplitude)) / (step * 2);
+  const slopeZ = (terrainHeight(x, z + step, seed, amplitude) - terrainHeight(x, z - step, seed, amplitude)) / (step * 2);
+  return [-Math.atan(slopeZ), Math.atan(slopeX)];
 }
 
-function OriginalSceneModel({ item, asset, onSelect }: { item: SceneItem; asset: LibraryAsset; onSelect: () => void }) {
+function SceneModel({ item, asset, terrainTilt, onSelect }: { item: SceneItem; asset: LibraryAsset; terrainTilt: [number, number]; onSelect: () => void }) {
+  return item.textureId ? <TexturedSceneModel item={item} asset={asset} terrainTilt={terrainTilt} onSelect={onSelect} /> : <OriginalSceneModel item={item} asset={asset} terrainTilt={terrainTilt} onSelect={onSelect} />;
+}
+
+function groundOffset(object: Object3D, scale: number) {
+  const minimum = new Box3().setFromObject(object).min.y;
+  return Number.isFinite(minimum) ? -minimum * scale : 0;
+}
+
+function OriginalSceneModel({ item, asset, terrainTilt, onSelect }: { item: SceneItem; asset: LibraryAsset; terrainTilt: [number, number]; onSelect: () => void }) {
   const gltf = useGLTF(asset.model); const object = useMemo(() => gltf.scene.clone(true), [gltf.scene]);
+  const baseOffset = useMemo(() => groundOffset(object, item.scale), [object, item.scale]);
   useEffect(() => object.traverse((child: Object3D) => { if (child instanceof Mesh) { child.castShadow = true; child.receiveShadow = true; } }), [object]);
-  return <primitive object={object} position={item.position} rotation={[0, item.rotationY * Math.PI / 180, 0]} scale={item.scale} onClick={(event: { stopPropagation: () => void }) => { event.stopPropagation(); onSelect(); }} />;
+  return <group position={item.position} rotation={[terrainTilt[0], 0, terrainTilt[1]]}><primitive object={object} position={[0, baseOffset, 0]} rotation={[0, item.rotationY * Math.PI / 180, 0]} scale={item.scale} onClick={(event: { stopPropagation: () => void }) => { event.stopPropagation(); onSelect(); }} /></group>;
 }
 
-function TexturedSceneModel({ item, asset, onSelect }: { item: SceneItem; asset: LibraryAsset; onSelect: () => void }) {
+function TexturedSceneModel({ item, asset, terrainTilt, onSelect }: { item: SceneItem; asset: LibraryAsset; terrainTilt: [number, number]; onSelect: () => void }) {
   const gltf = useGLTF(asset.model); const textureAsset = textureCatalog.find((texture) => texture.id === item.textureId) ?? textureCatalog[0]; const texture = useTexture(textureAsset.texture);
   useEffect(() => { texture.wrapS = texture.wrapT = RepeatWrapping; texture.repeat.set(2, 2); texture.colorSpace = SRGBColorSpace; texture.needsUpdate = true; }, [texture]);
   const object = useMemo(() => { const clone = gltf.scene.clone(true); clone.traverse((child: Object3D) => { if (child instanceof Mesh) { child.castShadow = true; child.receiveShadow = true; child.material = new MeshStandardMaterial({ map: texture, roughness: .85 }); } }); return clone; }, [gltf.scene, texture]);
-  return <primitive object={object} position={item.position} rotation={[0, item.rotationY * Math.PI / 180, 0]} scale={item.scale} onClick={(event: { stopPropagation: () => void }) => { event.stopPropagation(); onSelect(); }} />;
+  const baseOffset = useMemo(() => groundOffset(object, item.scale), [object, item.scale]);
+  return <group position={item.position} rotation={[terrainTilt[0], 0, terrainTilt[1]]}><primitive object={object} position={[0, baseOffset, 0]} rotation={[0, item.rotationY * Math.PI / 180, 0]} scale={item.scale} onClick={(event: { stopPropagation: () => void }) => { event.stopPropagation(); onSelect(); }} /></group>;
 }
