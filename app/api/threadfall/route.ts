@@ -9,7 +9,7 @@ import {
   validateAdventure,
   validateSetup,
 } from "../../lib/threadfall";
-import { generateStructured } from "../../lib/openai";
+import { generateStructured } from "../../lib/groq";
 
 const DIRECTOR_RULES = `
 Role: You are Threadfall's narrative director for a choice-driven interactive story.
@@ -32,6 +32,7 @@ Constraints:
 - resolved threads remain resolved unless the story explicitly creates a new consequence
 - if lasting consequences are disabled, avoid permanent death or irreversible bodily harm
 - output only the required structured response
+- populate every required schema field, including false, null, and empty-array values; never omit a field
 `;
 
 type OpeningOutput = {
@@ -54,9 +55,9 @@ export async function POST(request: Request) {
     return Response.json({ error: "Unknown Threadfall request." }, { status: 400 });
   } catch (error) {
     const rawMessage = error instanceof Error ? error.message : "Threadfall encountered an unexpected error.";
-    const quotaError = /quota|billing/i.test(rawMessage);
+    const quotaError = /quota|billing|rate limit/i.test(rawMessage);
     const message = quotaError
-      ? "The OpenAI API account has no available credit. Add API billing or credits, then try again."
+      ? "Threadfall has reached its free AI usage limit. Wait for the Groq limit to reset, then try again."
       : rawMessage;
     return Response.json({ error: message }, { status: quotaError ? 402 : 500 });
   }
