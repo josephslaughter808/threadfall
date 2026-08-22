@@ -9,7 +9,8 @@ import { textureCatalog, type TextureAsset } from "../textures/texture-catalog.g
 import { sceneFromPreset, scenePresets, type SceneFeature, type SceneItem, type SceneState } from "./scene-presets";
 import styles from "./composer.module.css";
 
-type SceneCollider = { halfX: number; halfZ: number; offsetX: number; offsetZ: number };
+type SceneCollider = { halfX: number; halfZ: number; height: number; offsetX: number; offsetZ: number };
+type MovementMode = "walking" | "running" | "wading" | "airborne";
 
 const quickTextureIds = ["polyhaven:forest_ground_04", "polyhaven:castle_brick_01", "polyhaven:brown_planks_04", "polyhaven:stone_tiles_02", "polyhaven:clay_roof_tiles", "polyhaven:rusty_metal_02", "polyhaven:brown_leather", "polyhaven:plastered_wall_03"];
 const quickTextures = quickTextureIds.map((id) => textureCatalog.find((texture) => texture.id === id)).filter((texture): texture is TextureAsset => Boolean(texture));
@@ -20,10 +21,11 @@ export default function SceneComposer() {
   const [assetSearch, setAssetSearch] = useState("");
   const [saved, setSaved] = useState(false);
   const [firstPerson, setFirstPerson] = useState(false);
-  const [directorPrompt, setDirectorPrompt] = useState("A forgotten woodland chapel surrounded by dense pines, broken statues, and a camp left moments ago");
+  const directorPrompt = useRef("A forgotten woodland chapel surrounded by dense pines, broken statues, and a camp left moments ago");
   const [directing, setDirecting] = useState(false);
   const [directorError, setDirectorError] = useState("");
   const [directorResult, setDirectorResult] = useState("");
+  const [movementMode, setMovementMode] = useState<MovementMode>("walking");
   const modelColliders = useRef(new Map<string, SceneCollider>());
   const selectedItem = scene.items.find((item) => item.id === selectedId) ?? null;
   const selectedAsset = selectedItem ? assetCatalog.find((asset) => asset.id === selectedItem.assetId) ?? null : null;
@@ -48,7 +50,9 @@ export default function SceneComposer() {
   const generateDirectedScene = async () => {
     setDirecting(true); setDirectorError(""); setDirectorResult(""); setFirstPerson(false);
     try {
-      const response = await fetch("/api/threadfall", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "scene", prompt: directorPrompt }) });
+      const prompt = directorPrompt.current.trim();
+      if (prompt.length < 8) throw new Error("Describe the scene you want Threadfall to build.");
+      const response = await fetch("/api/threadfall", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "scene", prompt }) });
       const payload = await response.json() as { scene?: SceneState; error?: string; director?: "cloud" | "local"; notice?: string };
       if (!response.ok || !payload.scene) throw new Error(payload.error || "The AI Director could not build this scene.");
       setScene(payload.scene); setSelectedId(payload.scene.items[0]?.id ?? ""); setDirectorResult(payload.director === "cloud" ? "Cloud AI composed this scene." : payload.notice || "Threadfall's unlimited local engine composed this scene.");
@@ -59,7 +63,7 @@ export default function SceneComposer() {
   return <main className={styles.shell}>
     <header className={styles.header}><a className={styles.brand} href="/"><span>T</span> THREADFALL</a><nav><a href="/lab">Models</a><a href="/lab/textures">Textures</a><a className={styles.active} href="/lab/composer">Composer</a></nav><a href="/">Return to story</a></header>
     <section className={styles.titlebar}><div><p>WORLD SYSTEMS / SCENE 001</p><h1>Scene Composer</h1></div><div className={styles.sceneActions}><button onClick={loadScene}>Load saved</button><button onClick={saveScene}>{saved ? "Saved ✓" : "Save locally"}</button><button onClick={exportScene}>Export JSON</button></div></section>
-    <section className={styles.aiDirector}><div><p>HYBRID WORLD DIRECTOR · UNLIMITED FALLBACK</p><h2>Describe a place. Let the engine stage it.</h2><span>Cloud AI enhances the composition when available. Threadfall&apos;s built-in scene engine takes over automatically during limits or outages, so generation never stops.</span></div><div className={styles.directorForm}><textarea value={directorPrompt} onChange={(event) => setDirectorPrompt(event.target.value)} maxLength={1200} aria-label="Describe a scene for the AI Director" /><button disabled={directing || directorPrompt.trim().length < 8} onClick={generateDirectedScene}>{directing ? "Directing scene…" : "Generate scene"}</button>{directorError && <p>{directorError}</p>}{directorResult && <p className={styles.directorSuccess}>{directorResult}</p>}</div></section>
+    <section className={styles.aiDirector}><div><p>HYBRID WORLD DIRECTOR · UNLIMITED FALLBACK</p><h2>Describe a place. Let the engine stage it.</h2><span>Cloud AI enhances the composition when available. Threadfall&apos;s built-in scene engine takes over automatically during limits or outages, so generation never stops.</span></div><div className={styles.directorForm}><textarea defaultValue={directorPrompt.current} onChange={(event) => { directorPrompt.current = event.target.value; }} maxLength={1200} aria-label="Describe a scene for the AI Director" /><button disabled={directing} onClick={generateDirectedScene}>{directing ? "Directing scene…" : "Generate scene"}</button>{directorError && <p>{directorError}</p>}{directorResult && <p className={styles.directorSuccess}>{directorResult}</p>}</div></section>
     <section className={styles.locationLibrary}><div className={styles.locationHeading}><div><p>LOCATION TEMPLATES</p><h2>20 worlds to build from.</h2></div><span>Load any scene, then change every object and material.</span></div><div className={styles.locationGrid}>{scenePresets.map((preset, index) => { const hero = assetCatalog.find((asset) => asset.id === preset.heroAssetId); const objectCount = sceneFromPreset(preset).items.length; return <button className={scene.name === preset.name ? styles.activeLocation : ""} key={preset.id} onClick={() => loadPreset(preset.id)}><div><img src={hero?.preview} alt="" loading="lazy" /><b>{String(index + 1).padStart(2, "0")}</b></div><small>{preset.environment} · {preset.time}</small><strong>{preset.name}</strong><p>{preset.description}</p><span>{objectCount} objects · Load scene →</span></button>; })}</div></section>
 
     <section className={styles.composer}>
@@ -76,10 +80,10 @@ export default function SceneComposer() {
           <Suspense fallback={null}><Ground textureId={scene.groundTextureId} terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} worldSize={scene.worldSize ?? 20} />{scene.name === "Stone Bridge Crossing" && <SceneStream terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} />}{scene.features && <SceneFeatures features={scene.features} terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} />}<SceneObjects items={scene.items} selectedId={selectedId} terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} onSelect={setSelectedId} onCollider={(id, collider) => modelColliders.current.set(id, collider)} /></Suspense>
           <ContactShadows position={[0, .01, 0]} opacity={.32} scale={(scene.worldSize ?? 20) + 4} blur={2.5} far={18} />
           <gridHelper args={[scene.worldSize ?? 20, scene.worldSize ?? 20, "#807c73", "#aaa59a"]} position={[0, .015, 0]} />
-          <FirstPersonController active={firstPerson} items={scene.items} features={scene.features ?? []} colliders={modelColliders.current} worldSize={scene.worldSize ?? 20} spawn={scene.spawn} terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} onActiveChange={setFirstPerson} />
+          <FirstPersonController active={firstPerson} items={scene.items} features={scene.features ?? []} hasStream={scene.name === "Stone Bridge Crossing"} colliders={modelColliders.current} worldSize={scene.worldSize ?? 20} spawn={scene.spawn} terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} onActiveChange={setFirstPerson} onMovementMode={setMovementMode} />
           <OrbitControls makeDefault enabled={!firstPerson} minDistance={5} maxDistance={24} maxPolarAngle={Math.PI / 2.03} target={[0, 1, 0]} />
         </Canvas>
-        <div className={styles.stageHint}>{firstPerson ? "WASD to move · Space to jump · Shift to run · Esc to edit" : "Drag to orbit · Scroll to zoom · Click a model to select"}</div>
+        <div className={styles.stageHint}>{firstPerson ? `WASD to move · Space to jump/climb · Shift to run · ${movementMode.toUpperCase()}` : "Drag to orbit · Scroll to zoom · Click a model to select"}</div>
       </div>
 
       <aside className={styles.controlPanel}>
@@ -116,7 +120,7 @@ function SceneLighting({ time, weather }: { time: string; weather: string }) {
   return <><color attach="background" args={[background]} /><fog attach="fog" args={[background, weather === "mist" ? 7 : 15, weather === "mist" ? 20 : 36]} /><ambientLight intensity={time === "night" ? .7 : 1.4} /><directionalLight castShadow intensity={intensity} color={light} position={[7, 12, 6]} shadow-mapSize={[1024, 1024]} /></>;
 }
 
-function FirstPersonController({ active, items, features, colliders, worldSize, spawn, terrainSeed, terrainAmplitude, onActiveChange }: { active: boolean; items: SceneItem[]; features: SceneFeature[]; colliders: Map<string, SceneCollider>; worldSize: number; spawn?: [number, number]; terrainSeed: number; terrainAmplitude: number; onActiveChange: (active: boolean) => void }) {
+function FirstPersonController({ active, items, features, hasStream, colliders, worldSize, spawn, terrainSeed, terrainAmplitude, onActiveChange, onMovementMode }: { active: boolean; items: SceneItem[]; features: SceneFeature[]; hasStream: boolean; colliders: Map<string, SceneCollider>; worldSize: number; spawn?: [number, number]; terrainSeed: number; terrainAmplitude: number; onActiveChange: (active: boolean) => void; onMovementMode: (mode: MovementMode) => void }) {
   const { camera } = useThree();
   const keys = useRef(new Set<string>());
   const verticalVelocity = useRef(0);
@@ -124,17 +128,20 @@ function FirstPersonController({ active, items, features, colliders, worldSize, 
   const forward = useMemo(() => new Vector3(), []);
   const right = useMemo(() => new Vector3(), []);
   const movement = useMemo(() => new Vector3(), []);
+  const lastMode = useRef<MovementMode>("walking");
+  const eyeHeight = .58; const maxStepHeight = .3;
+  const reportMode = (mode: MovementMode) => { if (mode !== lastMode.current) { lastMode.current = mode; onMovementMode(mode); } };
 
   useEffect(() => {
     if (!active) { keys.current.clear(); verticalVelocity.current = 0; grounded.current = true; return; }
     const [spawnX, spawnZ] = spawn ?? [0, 4];
-    camera.position.set(spawnX, terrainHeight(spawnX, spawnZ, terrainSeed, terrainAmplitude) + .58, spawnZ);
-    camera.lookAt(0, terrainHeight(0, 0, terrainSeed, terrainAmplitude) + .58, 0);
+    camera.position.set(spawnX, terrainHeight(spawnX, spawnZ, terrainSeed, terrainAmplitude) + eyeHeight, spawnZ);
+    camera.lookAt(0, terrainHeight(0, 0, terrainSeed, terrainAmplitude) + eyeHeight, 0);
     const keyDown = (event: KeyboardEvent) => {
       keys.current.add(event.code);
       if (event.code === "Space") {
         event.preventDefault();
-        if (!event.repeat && grounded.current) { verticalVelocity.current = 2.45; grounded.current = false; }
+        if (!event.repeat && grounded.current) { verticalVelocity.current = 3.25; grounded.current = false; reportMode("airborne"); }
       }
     };
     const keyUp = (event: KeyboardEvent) => keys.current.delete(event.code);
@@ -152,14 +159,20 @@ function FirstPersonController({ active, items, features, colliders, worldSize, 
     if (keys.current.has("KeyS") || keys.current.has("ArrowDown")) movement.sub(forward);
     if (keys.current.has("KeyD") || keys.current.has("ArrowRight")) movement.add(right);
     if (keys.current.has("KeyA") || keys.current.has("ArrowLeft")) movement.sub(right);
-    const speed = keys.current.has("ShiftLeft") || keys.current.has("ShiftRight") ? 4 : 2.2;
+    const currentFootY = camera.position.y - eyeHeight;
+    const support = supportHeightAt(camera.position.x, camera.position.z, items, colliders, terrainSeed, terrainAmplitude);
+    const submerged = isWaterAt(camera.position.x, camera.position.z, features, hasStream) && support.kind === "terrain";
+    const running = keys.current.has("ShiftLeft") || keys.current.has("ShiftRight");
+    const speed = (running ? 4 : 2.2) * (submerged ? .46 : 1);
+    if (grounded.current) reportMode(submerged ? "wading" : running && movement.lengthSq() ? "running" : "walking");
     if (movement.lengthSq()) {
       movement.normalize().multiplyScalar(speed * Math.min(delta, .05));
       const boundary = worldSize / 2 - .8; const nextX = Math.max(-boundary, Math.min(boundary, camera.position.x + movement.x)); const nextZ = Math.max(-boundary, Math.min(boundary, camera.position.z + movement.z));
-      if (!playerCollides(nextX, camera.position.z, items, features, colliders)) camera.position.x = nextX;
-      if (!playerCollides(camera.position.x, nextZ, items, features, colliders)) camera.position.z = nextZ;
+      if (!playerCollides(nextX, camera.position.z, currentFootY, items, colliders, terrainSeed, terrainAmplitude, maxStepHeight)) camera.position.x = nextX;
+      if (!playerCollides(camera.position.x, nextZ, currentFootY, items, colliders, terrainSeed, terrainAmplitude, maxStepHeight)) camera.position.z = nextZ;
     }
-    const groundY = terrainHeight(camera.position.x, camera.position.z, terrainSeed, terrainAmplitude) + .58;
+    const nextSupport = supportHeightAt(camera.position.x, camera.position.z, items, colliders, terrainSeed, terrainAmplitude);
+    const groundY = nextSupport.height + eyeHeight;
     if (!grounded.current) {
       verticalVelocity.current -= 7.2 * Math.min(delta, .05);
       camera.position.y += verticalVelocity.current * Math.min(delta, .05);
@@ -170,7 +183,7 @@ function FirstPersonController({ active, items, features, colliders, worldSize, 
   return <PointerLockControls selector="#enter-first-person" onLock={() => onActiveChange(true)} onUnlock={() => onActiveChange(false)} />;
 }
 
-function playerCollides(x: number, z: number, items: SceneItem[], features: SceneFeature[], colliders: Map<string, SceneCollider>) {
+function playerCollides(x: number, z: number, footY: number, items: SceneItem[], colliders: Map<string, SceneCollider>, terrainSeed: number, terrainAmplitude: number, maxStepHeight: number) {
   const playerRadius = .12;
   const itemCollision = items.some((item) => {
     const asset = assetCatalog.find((entry) => entry.id === item.assetId);
@@ -181,22 +194,40 @@ function playerCollides(x: number, z: number, items: SceneItem[], features: Scen
     if (/tree/.test(identity)) return dx * dx + dz * dz < (.11 * item.scale + playerRadius) ** 2;
     const collider = colliders.get(item.id);
     if (collider) {
-      const yaw = item.rotationY * Math.PI / 180; const cosine = Math.cos(yaw); const sine = Math.sin(yaw);
-      const centerX = item.position[0] + (collider.offsetX * cosine + collider.offsetZ * sine) * item.scale;
-      const centerZ = item.position[2] + (-collider.offsetX * sine + collider.offsetZ * cosine) * item.scale;
-      const worldX = x - centerX; const worldZ = z - centerZ;
-      const localX = worldX * cosine - worldZ * sine; const localZ = worldX * sine + worldZ * cosine;
-      return Math.abs(localX) < collider.halfX * item.scale + playerRadius && Math.abs(localZ) < collider.halfZ * item.scale + playerRadius;
+      if (!insideColliderFootprint(x, z, item, collider, playerRadius)) return false;
+      const top = terrainHeight(item.position[0], item.position[2], terrainSeed, terrainAmplitude) + item.position[1] + collider.height * item.scale;
+      return footY + maxStepHeight < top;
     }
     return dx * dx + dz * dz < (.42 * item.scale + playerRadius) ** 2;
   });
-  if (itemCollision) return true;
-  return features.some((feature) => {
-    if (feature.type !== "castle-moat") return false;
-    const radius = Math.hypot(x, z); const onBridge = z > 0 && Math.abs(x) < 1.3;
-    const inMoat = radius > feature.moatInnerRadius && radius < feature.moatOuterRadius && !onBridge;
-    return inMoat;
-  });
+  return itemCollision;
+}
+
+function insideColliderFootprint(x: number, z: number, item: SceneItem, collider: SceneCollider, padding = 0) {
+  const yaw = item.rotationY * Math.PI / 180; const cosine = Math.cos(yaw); const sine = Math.sin(yaw);
+  const centerX = item.position[0] + (collider.offsetX * cosine + collider.offsetZ * sine) * item.scale;
+  const centerZ = item.position[2] + (-collider.offsetX * sine + collider.offsetZ * cosine) * item.scale;
+  const worldX = x - centerX; const worldZ = z - centerZ;
+  const localX = worldX * cosine - worldZ * sine; const localZ = worldX * sine + worldZ * cosine;
+  return Math.abs(localX) < collider.halfX * item.scale + padding && Math.abs(localZ) < collider.halfZ * item.scale + padding;
+}
+
+function supportHeightAt(x: number, z: number, items: SceneItem[], colliders: Map<string, SceneCollider>, terrainSeed: number, terrainAmplitude: number) {
+  let height = terrainHeight(x, z, terrainSeed, terrainAmplitude); let kind: "terrain" | "object" = "terrain";
+  for (const item of items) {
+    const asset = assetCatalog.find((entry) => entry.id === item.assetId); const collider = colliders.get(item.id);
+    if (!asset || !collider) continue;
+    const identity = `${asset.id} ${asset.name} ${asset.category}`.toLowerCase();
+    if (!/cart|crate|barrel|rock|bridge|platform|stairs/.test(identity) || !insideColliderFootprint(x, z, item, collider, -.04)) continue;
+    const top = terrainHeight(item.position[0], item.position[2], terrainSeed, terrainAmplitude) + item.position[1] + collider.height * item.scale;
+    if (top > height) { height = top; kind = "object"; }
+  }
+  return { height, kind };
+}
+
+function isWaterAt(x: number, z: number, features: SceneFeature[], hasStream: boolean) {
+  if (hasStream && Math.abs(z) < 1.18) return true;
+  return features.some((feature) => feature.type === "castle-moat" && Math.hypot(x, z) > feature.moatInnerRadius && Math.hypot(x, z) < feature.moatOuterRadius);
 }
 
 function SceneStream({ terrainSeed, terrainAmplitude }: { terrainSeed: number; terrainAmplitude: number }) {
@@ -269,7 +300,7 @@ function SceneModel({ item, asset, terrainTilt, onSelect, onCollider }: { item: 
 
 function modelCollider(object: Object3D): SceneCollider {
   const bounds = new Box3().setFromObject(object); const size = bounds.getSize(new Vector3()); const center = bounds.getCenter(new Vector3());
-  return { halfX: Math.max(.04, size.x / 2), halfZ: Math.max(.04, size.z / 2), offsetX: center.x, offsetZ: center.z };
+  return { halfX: Math.max(.04, size.x / 2), halfZ: Math.max(.04, size.z / 2), height: Math.max(.04, size.y), offsetX: center.x, offsetZ: center.z };
 }
 
 function groundOffset(object: Object3D, scale: number) {
