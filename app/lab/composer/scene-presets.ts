@@ -43,6 +43,17 @@ function environmentDressing(preset: ScenePreset): SceneItem[] {
   const rock = (index: number, x: number, z: number, scale = 1) => I(`d-rock-${index}`, N(["rock_largeA", "rock_largeB", "rock_largeC", "rock_largeD"][(seed + index) % 4]), x, z, rotate(index + 20), scale);
   const grass = (index: number, x: number, z: number, scale = 1) => I(`d-brush-${index}`, N(["grass", "grass_large", "grass_leafs", "plant_flatTall"][(seed + index) % 4]), x, z, rotate(index + 30), scale);
   const hill = (index: number, x: number, z: number, scale = 1) => I(`d-hill-${index}`, N(index % 2 ? "cliff_blockSlope_rock" : "cliff_large_rock"), x, z, rotate(index + 40), scale, "none", "polyhaven:rocky_terrain");
+  const treeRing = (count: number, start: number, radius: number) => Array.from({ length: count }, (_, offset) => {
+    const index = start + offset;
+    const angle = (offset / count) * Math.PI * 2 + (seed % 19) * .031;
+    const variedRadius = radius + ((index * 7 + seed) % 5) * .28;
+    const x = Number((Math.cos(angle) * variedRadius).toFixed(2));
+    const z = Number((Math.sin(angle) * variedRadius).toFixed(2));
+    const scale = .82 + ((index * 11 + seed) % 7) * .07;
+    return tree(index, x, z, scale);
+  });
+  const woodlandTrees = [...treeRing(26, 1, 7.2), ...treeRing(14, 27, 5.25)];
+  const boundaryTrees = treeRing(24, 1, 7.1);
 
   if (preset.id === "desert-waystation") return [
     I("d-cactus-1",N("cactus_tall"),-6,-4,rotate(1),1.1),I("d-cactus-2",N("cactus_short"),6,3,rotate(2),.9),I("d-cactus-3",N("cactus_tall"),5,-6,rotate(3),.8),
@@ -50,20 +61,20 @@ function environmentDressing(preset: ScenePreset): SceneItem[] {
   ];
 
   if (preset.environment === "woodland") return [
-    tree(1,-7,-6,1.15),tree(2,-5,6,1),tree(3,6,-6,1.2),tree(4,7,4,1.05),tree(5,0,7,1.1),tree(6,-7,1,.9),
-    bush(1,-4,-4,1.1),bush(2,4,-4,.9),bush(3,-4,3,.8),bush(4,4,4,1.15),bush(5,1,-5,.75),
-    grass(1,-2,5,.8),grass(2,2,5,1),grass(3,-5,-1,.9),grass(4,5,1,.8),
+    ...woodlandTrees,
+    bush(1,-4,-4,1.1),bush(2,4,-4,.9),bush(3,-4,3,.8),bush(4,4,4,1.15),bush(5,1,-5,.75),bush(6,-1,5,.9),bush(7,-5,1,1),bush(8,5,-1,.85),
+    grass(1,-2,5,.8),grass(2,2,5,1),grass(3,-5,-1,.9),grass(4,5,1,.8),grass(5,-3,-5,.9),grass(6,3,-5,.8),
     rock(1,-6,4,1.1),rock(2,6,-3,1),hill(1,-8,7,1.35),hill(2,8,-7,1.25),hill(3,7,8,1.1),
   ];
 
   if (preset.environment === "village") return [
-    tree(1,-7,-5,1),tree(2,7,5,1),tree(3,-6,6,.9),
+    ...boundaryTrees,
     bush(1,-5,-3,.9),bush(2,5,3,1),bush(3,-4,5,.8),bush(4,4,-5,.8),
     grass(1,-2,-5,.7),grass(2,2,5,.7),rock(1,-6,1,.8),rock(2,6,-1,.9),hill(1,-8,7,1.15),hill(2,8,-7,1.1),
   ];
 
   return [
-    tree(1,-7,-5,.95),tree(2,7,5,.9),tree(3,-6,6,.8),
+    ...boundaryTrees,
     bush(1,-5,-3,.9),bush(2,5,3,1),bush(3,-3,5,.75),bush(4,4,-5,.8),
     grass(1,-1,-5,.8),grass(2,2,5,.7),grass(3,5,0,.8),
     rock(1,-6,1,1.1),rock(2,6,-1,1.2),rock(3,0,6,.9),hill(1,-8,7,1.3),hill(2,8,-7,1.25),hill(3,-7,-8,1.1),
