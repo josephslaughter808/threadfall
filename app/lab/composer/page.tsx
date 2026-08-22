@@ -55,10 +55,10 @@ export default function SceneComposer() {
         <div className={styles.stageTop}><span>{firstPerson ? "FIRST-PERSON EXPLORATION" : "LIVE WORLD PREVIEW"}</span><button id="enter-first-person" className={styles.exploreButton} onClick={() => setFirstPerson(true)}>{firstPerson ? "Exploring · Esc to exit" : "Enter first person"}</button></div>
         <Canvas shadows camera={{ position: [9, 7, 10], fov: 42 }}>
           <SceneLighting time={scene.time} weather={scene.weather} />
-          <Suspense fallback={null}><Ground textureId={scene.groundTextureId} terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} /><SceneObjects items={scene.items} selectedId={selectedId} terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} onSelect={setSelectedId} /></Suspense>
+          <Suspense fallback={null}><Ground textureId={scene.groundTextureId} terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} />{scene.name === "Stone Bridge Crossing" && <SceneStream terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} />}<SceneObjects items={scene.items} selectedId={selectedId} terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} onSelect={setSelectedId} /></Suspense>
           <ContactShadows position={[0, .01, 0]} opacity={.32} scale={24} blur={2.5} far={12} />
           <gridHelper args={[20, 20, "#807c73", "#aaa59a"]} position={[0, .015, 0]} />
-          <FirstPersonController active={firstPerson} terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} onActiveChange={setFirstPerson} />
+          <FirstPersonController active={firstPerson} items={scene.items} terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} onActiveChange={setFirstPerson} />
           <OrbitControls makeDefault enabled={!firstPerson} minDistance={5} maxDistance={24} maxPolarAngle={Math.PI / 2.03} target={[0, 1, 0]} />
         </Canvas>
         <div className={styles.stageHint}>{firstPerson ? "WASD to move · Mouse to look · Shift to run · Esc to edit" : "Drag to orbit · Scroll to zoom · Click a model to select"}</div>
@@ -98,7 +98,7 @@ function SceneLighting({ time, weather }: { time: string; weather: string }) {
   return <><color attach="background" args={[background]} /><fog attach="fog" args={[background, weather === "mist" ? 7 : 15, weather === "mist" ? 20 : 36]} /><ambientLight intensity={time === "night" ? .7 : 1.4} /><directionalLight castShadow intensity={intensity} color={light} position={[7, 12, 6]} shadow-mapSize={[1024, 1024]} /></>;
 }
 
-function FirstPersonController({ active, terrainSeed, terrainAmplitude, onActiveChange }: { active: boolean; terrainSeed: number; terrainAmplitude: number; onActiveChange: (active: boolean) => void }) {
+function FirstPersonController({ active, items, terrainSeed, terrainAmplitude, onActiveChange }: { active: boolean; items: SceneItem[]; terrainSeed: number; terrainAmplitude: number; onActiveChange: (active: boolean) => void }) {
   const { camera } = useThree();
   const keys = useRef(new Set<string>());
   const forward = useMemo(() => new Vector3(), []);
@@ -107,8 +107,8 @@ function FirstPersonController({ active, terrainSeed, terrainAmplitude, onActive
 
   useEffect(() => {
     if (!active) { keys.current.clear(); return; }
-    camera.position.set(0, terrainHeight(0, 4, terrainSeed, terrainAmplitude) + 1.65, 4);
-    camera.lookAt(0, terrainHeight(0, 0, terrainSeed, terrainAmplitude) + 1.65, 0);
+    camera.position.set(0, terrainHeight(0, 4, terrainSeed, terrainAmplitude) + .58, 4);
+    camera.lookAt(0, terrainHeight(0, 0, terrainSeed, terrainAmplitude) + .58, 0);
     const keyDown = (event: KeyboardEvent) => keys.current.add(event.code);
     const keyUp = (event: KeyboardEvent) => keys.current.delete(event.code);
     window.addEventListener("keydown", keyDown);
@@ -125,14 +125,43 @@ function FirstPersonController({ active, terrainSeed, terrainAmplitude, onActive
     if (keys.current.has("KeyS") || keys.current.has("ArrowDown")) movement.sub(forward);
     if (keys.current.has("KeyD") || keys.current.has("ArrowRight")) movement.add(right);
     if (keys.current.has("KeyA") || keys.current.has("ArrowLeft")) movement.sub(right);
-    const speed = keys.current.has("ShiftLeft") || keys.current.has("ShiftRight") ? 6.5 : 3.5;
-    if (movement.lengthSq()) camera.position.addScaledVector(movement.normalize(), speed * Math.min(delta, .05));
-    camera.position.x = Math.max(-9.2, Math.min(9.2, camera.position.x));
-    camera.position.z = Math.max(-9.2, Math.min(9.2, camera.position.z));
-    camera.position.y = terrainHeight(camera.position.x, camera.position.z, terrainSeed, terrainAmplitude) + 1.65;
+    const speed = keys.current.has("ShiftLeft") || keys.current.has("ShiftRight") ? 4 : 2.2;
+    if (movement.lengthSq()) {
+      movement.normalize().multiplyScalar(speed * Math.min(delta, .05));
+      const nextX = Math.max(-9.2, Math.min(9.2, camera.position.x + movement.x));
+      const nextZ = Math.max(-9.2, Math.min(9.2, camera.position.z + movement.z));
+      if (!playerCollides(nextX, camera.position.z, items)) camera.position.x = nextX;
+      if (!playerCollides(camera.position.x, nextZ, items)) camera.position.z = nextZ;
+    }
+    camera.position.y = terrainHeight(camera.position.x, camera.position.z, terrainSeed, terrainAmplitude) + .58;
   });
 
   return <PointerLockControls selector="#enter-first-person" onLock={() => onActiveChange(true)} onUnlock={() => onActiveChange(false)} />;
+}
+
+function playerCollides(x: number, z: number, items: SceneItem[]) {
+  const playerRadius = .16;
+  return items.some((item) => {
+    const asset = assetCatalog.find((entry) => entry.id === item.assetId);
+    if (!asset) return false;
+    const identity = `${asset.id} ${asset.name} ${asset.category}`.toLowerCase();
+    if (/bridge|grass|plant|bush|mushroom|flower|campfire|canoe_paddle|planks|sign|lantern/.test(identity)) return false;
+    let radius = .42;
+    if (/tree|stump|column|obelisk|cactus/.test(identity)) radius = .25;
+    if (/rock|cliff|statue/.test(identity)) radius = .48;
+    if (/fence/.test(identity)) radius = .5;
+    if (/cart|tent|stall|fountain|wall|gate|building|house/.test(identity)) radius = .68;
+    const dx = x - item.position[0]; const dz = z - item.position[2];
+    return dx * dx + dz * dz < (radius * item.scale + playerRadius) ** 2;
+  });
+}
+
+function SceneStream({ terrainSeed, terrainAmplitude }: { terrainSeed: number; terrainAmplitude: number }) {
+  const waterLevel = terrainHeight(0, 0, terrainSeed, terrainAmplitude) + .045;
+  return <group position={[0, waterLevel, 0]}>
+    <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, -.025, 0]}><planeGeometry args={[19, 3.05]} /><meshStandardMaterial color="#344d4e" roughness={1} /></mesh>
+    <mesh rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[19, 2.35, 24, 1]} /><meshStandardMaterial color="#5e9baa" transparent opacity={.82} roughness={.25} metalness={.05} /></mesh>
+  </group>;
 }
 
 function Ground({ textureId, terrainSeed, terrainAmplitude }: { textureId: string; terrainSeed: number; terrainAmplitude: number }) {
