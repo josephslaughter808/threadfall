@@ -120,7 +120,10 @@ async function directScene(promptInput: unknown) {
       schemaName: "threadfall_directed_scene", schema: directedSceneSchema,
       input: { task: "Build an explorable scene manifest from this request.", prompt, availableAssets: usefulAssets.map(({ id, name, category }) => ({ id, name, category })), availableGroundTextures: groundTextures.map(({ id, name }) => ({ id, name })) },
     });
-    return Response.json({ scene: validateDirectedScene(output, prompt), director: "cloud" });
+    const cloudScene = validateDirectedScene(output, prompt);
+    const localDressing = buildLocalScene(prompt, usefulAssets.map((asset) => asset.id));
+    const scene = { ...cloudScene, items: [...cloudScene.items, ...localDressing.items.slice(0, 40).map((item, index) => ({ ...item, id: `support-${index + 1}` }))] };
+    return Response.json({ scene, director: "cloud" });
   } catch {
     return Response.json({ scene: buildLocalScene(prompt, usefulAssets.map((asset) => asset.id)), director: "local", notice: "Built with Threadfall's unlimited local scene engine while cloud AI was unavailable." });
   }
