@@ -61,7 +61,7 @@ export default function SceneComposer() {
           <FirstPersonController active={firstPerson} items={scene.items} terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} onActiveChange={setFirstPerson} />
           <OrbitControls makeDefault enabled={!firstPerson} minDistance={5} maxDistance={24} maxPolarAngle={Math.PI / 2.03} target={[0, 1, 0]} />
         </Canvas>
-        <div className={styles.stageHint}>{firstPerson ? "WASD to move · Mouse to look · Shift to run · Esc to edit" : "Drag to orbit · Scroll to zoom · Click a model to select"}</div>
+        <div className={styles.stageHint}>{firstPerson ? "WASD to move · Space to jump · Shift to run · Esc to edit" : "Drag to orbit · Scroll to zoom · Click a model to select"}</div>
       </div>
 
       <aside className={styles.controlPanel}>
@@ -101,15 +101,23 @@ function SceneLighting({ time, weather }: { time: string; weather: string }) {
 function FirstPersonController({ active, items, terrainSeed, terrainAmplitude, onActiveChange }: { active: boolean; items: SceneItem[]; terrainSeed: number; terrainAmplitude: number; onActiveChange: (active: boolean) => void }) {
   const { camera } = useThree();
   const keys = useRef(new Set<string>());
+  const verticalVelocity = useRef(0);
+  const grounded = useRef(true);
   const forward = useMemo(() => new Vector3(), []);
   const right = useMemo(() => new Vector3(), []);
   const movement = useMemo(() => new Vector3(), []);
 
   useEffect(() => {
-    if (!active) { keys.current.clear(); return; }
+    if (!active) { keys.current.clear(); verticalVelocity.current = 0; grounded.current = true; return; }
     camera.position.set(0, terrainHeight(0, 4, terrainSeed, terrainAmplitude) + .58, 4);
     camera.lookAt(0, terrainHeight(0, 0, terrainSeed, terrainAmplitude) + .58, 0);
-    const keyDown = (event: KeyboardEvent) => keys.current.add(event.code);
+    const keyDown = (event: KeyboardEvent) => {
+      keys.current.add(event.code);
+      if (event.code === "Space") {
+        event.preventDefault();
+        if (!event.repeat && grounded.current) { verticalVelocity.current = 2.45; grounded.current = false; }
+      }
+    };
     const keyUp = (event: KeyboardEvent) => keys.current.delete(event.code);
     window.addEventListener("keydown", keyDown);
     window.addEventListener("keyup", keyUp);
@@ -133,7 +141,12 @@ function FirstPersonController({ active, items, terrainSeed, terrainAmplitude, o
       if (!playerCollides(nextX, camera.position.z, items)) camera.position.x = nextX;
       if (!playerCollides(camera.position.x, nextZ, items)) camera.position.z = nextZ;
     }
-    camera.position.y = terrainHeight(camera.position.x, camera.position.z, terrainSeed, terrainAmplitude) + .58;
+    const groundY = terrainHeight(camera.position.x, camera.position.z, terrainSeed, terrainAmplitude) + .58;
+    if (!grounded.current) {
+      verticalVelocity.current -= 7.2 * Math.min(delta, .05);
+      camera.position.y += verticalVelocity.current * Math.min(delta, .05);
+      if (camera.position.y <= groundY) { camera.position.y = groundY; verticalVelocity.current = 0; grounded.current = true; }
+    } else camera.position.y = groundY;
   });
 
   return <PointerLockControls selector="#enter-first-person" onLock={() => onActiveChange(true)} onUnlock={() => onActiveChange(false)} />;
