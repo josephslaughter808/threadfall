@@ -2,6 +2,9 @@
   "name": "threadfall-web",
   "version": "0.1.0",
   "private": true,
+  "description": "AI-directed low-poly 3D adventure engine with persistent choices and deterministic state.",
+  "author": "Joseph Slaughter",
+  "license": "MIT",
   "engines": {
     "node": ">=22.13.0"
   },

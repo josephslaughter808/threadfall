@@ -1,98 +1,121 @@
-# vinext-starter
+# Threadfall
 
-A clean full-stack starter running on
-[vinext](https://github.com/cloudflare/vinext), with optional Cloudflare D1 and
-Drizzle support.
+**Pull one thread. Change everything.**
 
-## Prerequisites
+Threadfall is an in-development, browser-based 3D adventure engine where player decisions change the story world. It combines persistent narrative state, structured AI generation, deterministic fallbacks, and an explorable low-poly scene system.
 
-- Node.js `>=22.13.0`
+> **Project status:** Active development. The core adventure flow, scene generation, asset tools, and first-person exploration are working. The game is not yet feature complete.
 
-## Quick Start
+## Live demo
+
+[Play Threadfall](https://threadfall.josephslaughter13.chatgpt.site)
+
+The hosted demo can run without an AI key by using Threadfall's deterministic local director. AI-directed narrative generation requires a server-side `GROQ_API_KEY`.
+
+## What it does
+
+- Builds an original adventure from a player-created world, premise, tone, and cast
+- Tracks inventory, relationships, flags, memories, unresolved threads, chapters, and endings
+- Validates generated story turns before applying them to canonical game state
+- Converts narrative direction into explorable low-poly 3D scenes
+- Supports first-person movement, jumping, collision, terrain, and environmental dressing
+- Includes a searchable model library, texture library, scene composer, and Director Mode
+- Falls back to deterministic procedural generation when the external AI service is unavailable
+
+## Engineering highlights
+
+### State before prose
+
+The narrative engine keeps game state separate from generated narration. Each turn is validated, normalized, and applied through explicit state transitions so the model cannot silently rewrite inventory, relationships, or prior consequences.
+
+### Structured generation with a reliable fallback
+
+Server routes request schema-constrained output from Groq. If the service is unavailable or no key is configured, a seeded local director produces a playable scene instead of breaking the experience.
+
+### Data-driven 3D scenes
+
+Scenes are represented as typed data: environment, weather, time, terrain parameters, objects, transforms, materials, and interactions. React Three Fiber renders the same scene model used by the visual composer and AI director.
+
+### Production-minded boundaries
+
+- API keys stay server-side
+- Runtime input is validated and length-limited
+- AI output is treated as untrusted data
+- Third-party assets are isolated under `public/game` with license notices
+- Generated catalogs are kept separate from handwritten application logic
+
+## Technology
+
+- TypeScript
+- React 19 and Next.js 16
+- Three.js, React Three Fiber, and Drei
+- Groq structured chat completions
+- Vinext, Vite, and Cloudflare Workers-compatible deployment
+- Node test runner and ESLint
+
+## Architecture
+
+```text
+Player setup or action
+        |
+        v
+Validated API request
+        |
+        +--> Groq structured generation
+        |           |
+        |           v
+        |     Schema validation
+        |
+        +--> Deterministic local director
+                    |
+                    v
+          Canonical state transition
+                    |
+                    v
+        Narrative UI + typed 3D scene
+```
+
+Key implementation areas:
+
+- `app/lib/threadfall.ts` defines narrative types, validation, and state transitions.
+- `app/api/threadfall/route.ts` coordinates AI generation and local fallback behavior.
+- `app/lab/composer` contains the data-driven scene composer and first-person renderer.
+- `app/lab` provides model and texture inspection tools.
+
+## Run locally
+
+Requirements: Node.js 22.13 or newer.
 
 ```bash
 npm install
+cp .env.example .env.local
 npm run dev
+```
+
+Open the local URL shown in the terminal. A Groq key is optional because the local director remains available.
+
+## Validate
+
+```bash
 npm run build
+npm test
+npm run lint
 ```
 
-This starter does not use `wrangler.jsonc`.
+## Roadmap
 
-## Included Shape
+- Expand the playable story loop and consequence system
+- Persist adventures between sessions
+- Connect interactions inside 3D scenes back into narrative state
+- Add automated unit and integration coverage for state transitions
+- Improve accessibility, performance, and mobile controls
 
-- edit site code under `app/`
-- `.openai/hosting.json` declares optional Sites D1 and R2 bindings
-- `vite.config.ts` simulates declared bindings for local development
-- `db/schema.ts` starts intentionally empty
-- `examples/d1/` contains an optional D1 example surface
-- `drizzle.config.ts` supports local migration generation when needed
+## My role
 
-## Workspace Auth Headers
+I designed the product concept, game systems, feature workflows, data structures, UI, API integration, validation strategy, procedural fallback, and deployment. I wrote and debugged the application with AI-assisted development tools, reviewed the generated code, tested behavior, and iterated on the architecture and experience.
 
-OpenAI workspace sites can read the current user's email from
-`oai-authenticated-user-email`.
+## Assets and licensing
 
-SIWC-authenticated workspace sites may also receive
-`oai-authenticated-user-full-name` when the user's SIWC profile has a non-empty
-`name` claim. The full-name value is percent-encoded UTF-8 and is accompanied by
-`oai-authenticated-user-full-name-encoding: percent-encoded-utf-8`.
+Threadfall's bundled low-poly model kits are CC0 assets from [Kenney](https://kenney.nl). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the original notices under `public/game/licenses`.
 
-Treat the full name as optional and fall back to email when it is absent:
-
-```tsx
-import { headers } from "next/headers";
-
-export default async function Home() {
-  const requestHeaders = await headers();
-  const email = requestHeaders.get("oai-authenticated-user-email");
-  const encodedFullName = requestHeaders.get("oai-authenticated-user-full-name");
-  const fullName =
-    encodedFullName &&
-    requestHeaders.get("oai-authenticated-user-full-name-encoding") ===
-      "percent-encoded-utf-8"
-      ? decodeURIComponent(encodedFullName)
-      : null;
-
-  const displayName = fullName ?? email;
-  // ...
-}
-```
-
-## Optional Dispatch-Owned ChatGPT Sign-In
-
-Import the ready-to-use helpers from `app/chatgpt-auth.ts` when the site needs
-optional or required ChatGPT sign-in:
-
-- Use `getChatGPTUser()` for optional signed-in UI.
-- Use `requireChatGPTUser(returnTo)` for server-rendered pages that should send
-  anonymous visitors through Sign in with ChatGPT.
-- Use `chatGPTSignInPath(returnTo)` and `chatGPTSignOutPath(returnTo)` for
-  browser links or actions.
-- Pass a same-origin relative `returnTo` path for the destination after sign-in
-  or sign-out. The helper validates and safely encodes it.
-- Mark protected pages with `export const dynamic = "force-dynamic"` because
-  they depend on per-request identity headers.
-
-Dispatch owns `/signin-with-chatgpt`, `/signout-with-chatgpt`, `/callback`, the
-OAuth cookies, and identity header injection. Do not implement app routes for
-those reserved paths. Routes that do not import and call the helper remain
-anonymous-compatible.
-
-SIWC establishes identity only; it does not prove workspace membership. Use the
-Sites hosting platform's access policy controls for workspace-wide restrictions,
-or enforce explicit server-side membership or allowlist checks.
-
-Use SIWC for account pages, user-specific dashboards, saved records, and write
-actions tied to the current ChatGPT user. Leave public content anonymous.
-
-## Useful Commands
-
-- `npm run dev`: start local development
-- `npm run build`: verify the vinext build output
-- `npm test`: build the starter and verify its rendered loading skeleton
-- `npm run db:generate`: generate Drizzle migrations after schema changes
-
-## Learn More
-
-- [vinext Documentation](https://github.com/cloudflare/vinext)
-- [Drizzle D1 Guide](https://orm.drizzle.team/docs/get-started/d1-new)
+Project source code is available under the [MIT License](LICENSE).
