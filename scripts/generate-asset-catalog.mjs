@@ -21,6 +21,15 @@ const packs = [
     previewSuffix: "",
     sourceUrl: "https://kenney.nl/assets/fantasy-town-kit",
   },
+  {
+    id: "kenney-castle",
+    name: "Kenney Castle Kit",
+    folder: "castle",
+    modelPath: "/game/kenney/castle",
+    previewPath: "/game/previews/castle",
+    previewSuffix: "",
+    sourceUrl: "https://kenney.nl/assets/castle-kit",
+  },
 ];
 
 const categoryRules = [
@@ -69,7 +78,7 @@ for (const pack of packs) {
       model: `${pack.modelPath}/${filename}`,
       preview: `${pack.previewPath}/${stem}${pack.previewSuffix}.png`,
       filename,
-      tags: [...new Set([...tagWords.slice(0, 5), pack.folder === "nature" ? "nature" : "fantasy town"])],
+      tags: [...new Set([...tagWords.slice(0, 5), pack.folder === "nature" ? "nature" : pack.folder === "castle" ? "castle medieval" : "fantasy town"])],
     });
   }
 }

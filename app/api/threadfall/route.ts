@@ -123,7 +123,7 @@ async function directScene(promptInput: unknown) {
   const groundTextures = textureCatalog.filter((texture) => ["Ground & Terrain", "Roads & Paths", "Sand & Desert", "Stone & Rock"].includes(texture.category));
   try {
     const output = await generateStructured<DirectedSceneOutput>({
-      instructions: `You are Threadfall's 3D scene director. Convert the user's location request into a coherent, believable low-poly place using only exact IDs from the supplied catalogs. Every object must declare its spatial role and a concise reason it belongs. Compose one clear focal landmark, a navigable path, irregular ecological clusters, and a readable boundary. Structural pieces must connect into one compact footprint; never scatter isolated walls, roofs, or construction modules. Use no more than four wall pieces. Use wood construction only when explicitly requested. For chapels, shrines, and temples, favor stone columns, statues, obelisks, and restrained broken masonry. Keep the spawn near x 0, z 4 unobstructed. Cities should be nearly flat; wilderness gently rolling; cliffs and passes strongly elevated. Item textureId must always be an empty string because material assignment is handled separately. Do not invent IDs. Output only the required structured response.`,
+      instructions: `You are Threadfall's 3D scene director. You are an arranger, never an asset generator: you cannot create geometry, models, textures, or substitute white placeholder shapes. Convert the user's location request into a coherent, believable low-poly place using only exact IDs from the supplied, human-authored catalogs. Every object must declare its spatial role and a concise reason it belongs. Compose one clear focal landmark, a navigable path, irregular ecological clusters, and a readable boundary. Structural pieces must connect into one compact footprint; never scatter isolated walls, roofs, or construction modules. Use no more than four wall pieces. Use wood construction only when explicitly requested. For chapels, shrines, and temples, favor stone columns, statues, obelisks, and restrained broken masonry. Keep the spawn near x 0, z 4 unobstructed. Cities should be nearly flat; wilderness gently rolling; cliffs and passes strongly elevated. Item textureId must always be an empty string because material assignment is handled separately. Do not invent IDs. Output only the required structured response.`,
       schemaName: "threadfall_directed_scene", schema: directedSceneSchema,
       input: { task: "Build an explorable scene manifest from this request.", prompt, availableAssets: usefulAssets.map(({ id, name, category }) => ({ id, name, category })), availableGroundTextures: groundTextures.map(({ id, name }) => ({ id, name })) },
     });
@@ -193,7 +193,24 @@ function buildLocalScene(prompt: string, relevantIds: string[]): SceneState {
 function buildCastleMoatScene(prompt: string): SceneState {
   const seed = hashPrompt(prompt); let state = seed || 1; const random = () => { state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; };
   const validIds = new Set(assetCatalog.map((asset) => asset.id)); const treeIds = ["kenney-nature:tree_default", "kenney-nature:tree_oak", "kenney-nature:tree_pineSmallA", "kenney-nature:tree_small"].filter((id) => validIds.has(id)); const rockIds = ["kenney-nature:rock_largeA", "kenney-nature:rock_largeB", "kenney-nature:rock_largeC"].filter((id) => validIds.has(id));
-  const items: SceneState["items"] = []; const add = (assetId: string, x: number, z: number, scale: number) => items.push({ id: `castle-${items.length + 1}`, assetId, textureId: "", position: [Number(x.toFixed(2)), 0, Number(z.toFixed(2))], rotationY: Math.round(random() * 360), scale: Number(scale.toFixed(2)), interaction: "none" });
+  const items: SceneState["items"] = []; const add = (assetId: string, x: number, z: number, scale: number, rotationY = Math.round(random() * 360), y = 0, interaction = "none") => items.push({ id: `castle-${items.length + 1}`, assetId, textureId: "", position: [Number(x.toFixed(2)), y, Number(z.toFixed(2))], rotationY, scale: Number(scale.toFixed(2)), interaction });
+  const castle = (name: string) => `kenney-castle:${name}`;
+
+  // The topology compiler may arrange assets, but every visible castle component is
+  // a real authored model from the approved Kenney Castle Kit—never AI geometry.
+  [-4.8, -2.4, 0, 2.4, 4.8].forEach((step) => {
+    add(castle("wall"), step, -7, 1.2, 0);
+    if (Math.abs(step) > .1) add(castle("wall"), step, 7, 1.2, 0);
+    add(castle("wall"), -7, step, 1.2, 90);
+    add(castle("wall"), 7, step, 1.2, 90);
+  });
+  [[-7,-7],[-7,7],[7,-7],[7,7]].forEach(([x, z]) => add(castle("tower-hexagon-base"), x, z, 1.35, 0));
+  add(castle("wall-doorway"), 0, 7, 1.2, 0, 0, "open");
+  add(castle("gate"), 0, 7.05, 1.2, 0, 0, "open");
+  add(castle("bridge-draw"), 0, 9.45, 1.25, 0);
+  add(castle("tower-square"), 0, 0, 2.15, 0, 0, "inspect");
+  add(castle("tower-square-top-roof-high-windows"), 0, 0, 2.15, 0, 4.1);
+  [[-3.2,-3.2],[-3.2,3.2],[3.2,-3.2],[3.2,3.2]].forEach(([x, z]) => add(castle("tower-hexagon-base"), x, z, 1.3, 0));
   const trees: Array<[number, number]> = [];
   for (let attempt = 0; trees.length < 130 && attempt < 5000; attempt++) { const angle = random() * Math.PI * 2; const radius = 12.2 + random() * 4.8; const x = Math.cos(angle) * radius; const z = Math.sin(angle) * radius; if ((z > 8 && Math.abs(x) < 1.6) || trees.some(([tx, tz]) => Math.hypot(x - tx, z - tz) < .75)) continue; trees.push([x, z]); add(treeIds[trees.length % treeIds.length] ?? assetCatalog[0].id, x, z, .68 + random() * .48); }
   for (let i = 0; i < 18; i++) { const angle = random() * Math.PI * 2; const radius = 11.8 + random() * 5; add(rockIds[i % rockIds.length] ?? assetCatalog[0].id, Math.cos(angle) * radius, Math.sin(angle) * radius, .45 + random() * .5); }

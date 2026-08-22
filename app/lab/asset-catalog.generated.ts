@@ -9331,5 +9331,1432 @@ export const assetCatalog: LibraryAsset[] = [
       "windmill",
       "fantasy town"
     ]
+  },
+  {
+    "id": "kenney-castle:bridge-draw",
+    "name": "Bridge Draw",
+    "category": "Roads & Bridges",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/bridge-draw.glb",
+    "preview": "/game/previews/castle/bridge-draw.png",
+    "filename": "bridge-draw.glb",
+    "tags": [
+      "bridge",
+      "draw",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:bridge-straight-pillar",
+    "name": "Bridge Straight Pillar",
+    "category": "Roads & Bridges",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/bridge-straight-pillar.glb",
+    "preview": "/game/previews/castle/bridge-straight-pillar.png",
+    "filename": "bridge-straight-pillar.glb",
+    "tags": [
+      "bridge",
+      "straight",
+      "pillar",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:bridge-straight",
+    "name": "Bridge Straight",
+    "category": "Roads & Bridges",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/bridge-straight.glb",
+    "preview": "/game/previews/castle/bridge-straight.png",
+    "filename": "bridge-straight.glb",
+    "tags": [
+      "bridge",
+      "straight",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:door",
+    "name": "Door",
+    "category": "Buildings",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/door.glb",
+    "preview": "/game/previews/castle/door.png",
+    "filename": "door.glb",
+    "tags": [
+      "door",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:flag-banner-long",
+    "name": "Flag Banner Long",
+    "category": "Town & Market",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/flag-banner-long.glb",
+    "preview": "/game/previews/castle/flag-banner-long.png",
+    "filename": "flag-banner-long.glb",
+    "tags": [
+      "flag",
+      "banner",
+      "long",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:flag-banner-short",
+    "name": "Flag Banner Short",
+    "category": "Town & Market",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/flag-banner-short.glb",
+    "preview": "/game/previews/castle/flag-banner-short.png",
+    "filename": "flag-banner-short.glb",
+    "tags": [
+      "flag",
+      "banner",
+      "short",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:flag-pennant",
+    "name": "Flag Pennant",
+    "category": "Decor & Details",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/flag-pennant.glb",
+    "preview": "/game/previews/castle/flag-pennant.png",
+    "filename": "flag-pennant.glb",
+    "tags": [
+      "flag",
+      "pennant",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:flag-wide",
+    "name": "Flag Wide",
+    "category": "Decor & Details",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/flag-wide.glb",
+    "preview": "/game/previews/castle/flag-wide.png",
+    "filename": "flag-wide.glb",
+    "tags": [
+      "flag",
+      "wide",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:flag",
+    "name": "Flag",
+    "category": "Decor & Details",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/flag.glb",
+    "preview": "/game/previews/castle/flag.png",
+    "filename": "flag.glb",
+    "tags": [
+      "flag",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:gate",
+    "name": "Gate",
+    "category": "Walls & Fences",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/gate.glb",
+    "preview": "/game/previews/castle/gate.png",
+    "filename": "gate.glb",
+    "tags": [
+      "gate",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:ground-hills",
+    "name": "Ground Hills",
+    "category": "Rocks & Terrain",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/ground-hills.glb",
+    "preview": "/game/previews/castle/ground-hills.png",
+    "filename": "ground-hills.glb",
+    "tags": [
+      "ground",
+      "hills",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:ground",
+    "name": "Ground",
+    "category": "Rocks & Terrain",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/ground.glb",
+    "preview": "/game/previews/castle/ground.png",
+    "filename": "ground.glb",
+    "tags": [
+      "ground",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:metal-gate",
+    "name": "Metal Gate",
+    "category": "Walls & Fences",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/metal-gate.glb",
+    "preview": "/game/previews/castle/metal-gate.png",
+    "filename": "metal-gate.glb",
+    "tags": [
+      "metal",
+      "gate",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:rocks-large",
+    "name": "Rocks Large",
+    "category": "Rocks & Terrain",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/rocks-large.glb",
+    "preview": "/game/previews/castle/rocks-large.png",
+    "filename": "rocks-large.glb",
+    "tags": [
+      "rocks",
+      "large",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:rocks-small",
+    "name": "Rocks Small",
+    "category": "Rocks & Terrain",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/rocks-small.glb",
+    "preview": "/game/previews/castle/rocks-small.png",
+    "filename": "rocks-small.glb",
+    "tags": [
+      "rocks",
+      "small",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:siege-ballista-demolished",
+    "name": "Siege Ballista Demolished",
+    "category": "General Props",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/siege-ballista-demolished.glb",
+    "preview": "/game/previews/castle/siege-ballista-demolished.png",
+    "filename": "siege-ballista-demolished.glb",
+    "tags": [
+      "siege",
+      "ballista",
+      "demolished",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:siege-ballista",
+    "name": "Siege Ballista",
+    "category": "General Props",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/siege-ballista.glb",
+    "preview": "/game/previews/castle/siege-ballista.png",
+    "filename": "siege-ballista.glb",
+    "tags": [
+      "siege",
+      "ballista",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:siege-catapult-demolished",
+    "name": "Siege Catapult Demolished",
+    "category": "General Props",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/siege-catapult-demolished.glb",
+    "preview": "/game/previews/castle/siege-catapult-demolished.png",
+    "filename": "siege-catapult-demolished.glb",
+    "tags": [
+      "siege",
+      "catapult",
+      "demolished",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:siege-catapult",
+    "name": "Siege Catapult",
+    "category": "General Props",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/siege-catapult.glb",
+    "preview": "/game/previews/castle/siege-catapult.png",
+    "filename": "siege-catapult.glb",
+    "tags": [
+      "siege",
+      "catapult",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:siege-ram-demolished",
+    "name": "Siege Ram Demolished",
+    "category": "General Props",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/siege-ram-demolished.glb",
+    "preview": "/game/previews/castle/siege-ram-demolished.png",
+    "filename": "siege-ram-demolished.glb",
+    "tags": [
+      "siege",
+      "ram",
+      "demolished",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:siege-ram",
+    "name": "Siege Ram",
+    "category": "General Props",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/siege-ram.glb",
+    "preview": "/game/previews/castle/siege-ram.png",
+    "filename": "siege-ram.glb",
+    "tags": [
+      "siege",
+      "ram",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:siege-tower-demolished",
+    "name": "Siege Tower Demolished",
+    "category": "Buildings",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/siege-tower-demolished.glb",
+    "preview": "/game/previews/castle/siege-tower-demolished.png",
+    "filename": "siege-tower-demolished.glb",
+    "tags": [
+      "siege",
+      "tower",
+      "demolished",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:siege-tower",
+    "name": "Siege Tower",
+    "category": "Buildings",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/siege-tower.glb",
+    "preview": "/game/previews/castle/siege-tower.png",
+    "filename": "siege-tower.glb",
+    "tags": [
+      "siege",
+      "tower",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:siege-trebuchet-demolished",
+    "name": "Siege Trebuchet Demolished",
+    "category": "General Props",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/siege-trebuchet-demolished.glb",
+    "preview": "/game/previews/castle/siege-trebuchet-demolished.png",
+    "filename": "siege-trebuchet-demolished.glb",
+    "tags": [
+      "siege",
+      "trebuchet",
+      "demolished",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:siege-trebuchet",
+    "name": "Siege Trebuchet",
+    "category": "General Props",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/siege-trebuchet.glb",
+    "preview": "/game/previews/castle/siege-trebuchet.png",
+    "filename": "siege-trebuchet.glb",
+    "tags": [
+      "siege",
+      "trebuchet",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:stairs-stone-square",
+    "name": "Stairs Stone Square",
+    "category": "Buildings",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/stairs-stone-square.glb",
+    "preview": "/game/previews/castle/stairs-stone-square.png",
+    "filename": "stairs-stone-square.glb",
+    "tags": [
+      "stairs",
+      "stone",
+      "square",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:stairs-stone",
+    "name": "Stairs Stone",
+    "category": "Buildings",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/stairs-stone.glb",
+    "preview": "/game/previews/castle/stairs-stone.png",
+    "filename": "stairs-stone.glb",
+    "tags": [
+      "stairs",
+      "stone",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:tower-base",
+    "name": "Tower Base",
+    "category": "Buildings",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/tower-base.glb",
+    "preview": "/game/previews/castle/tower-base.png",
+    "filename": "tower-base.glb",
+    "tags": [
+      "tower",
+      "base",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:tower-hexagon-base",
+    "name": "Tower Hexagon Base",
+    "category": "Buildings",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/tower-hexagon-base.glb",
+    "preview": "/game/previews/castle/tower-hexagon-base.png",
+    "filename": "tower-hexagon-base.glb",
+    "tags": [
+      "tower",
+      "hexagon",
+      "base",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:tower-hexagon-mid",
+    "name": "Tower Hexagon Mid",
+    "category": "Buildings",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/tower-hexagon-mid.glb",
+    "preview": "/game/previews/castle/tower-hexagon-mid.png",
+    "filename": "tower-hexagon-mid.glb",
+    "tags": [
+      "tower",
+      "hexagon",
+      "mid",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:tower-hexagon-roof-secondary",
+    "name": "Tower Hexagon Roof Secondary",
+    "category": "Buildings",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/tower-hexagon-roof-secondary.glb",
+    "preview": "/game/previews/castle/tower-hexagon-roof-secondary.png",
+    "filename": "tower-hexagon-roof-secondary.glb",
+    "tags": [
+      "tower",
+      "hexagon",
+      "roof",
+      "secondary",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:tower-hexagon-roof",
+    "name": "Tower Hexagon Roof",
+    "category": "Buildings",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/tower-hexagon-roof.glb",
+    "preview": "/game/previews/castle/tower-hexagon-roof.png",
+    "filename": "tower-hexagon-roof.glb",
+    "tags": [
+      "tower",
+      "hexagon",
+      "roof",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:tower-hexagon-top-wood",
+    "name": "Tower Hexagon Top Wood",
+    "category": "Buildings",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/tower-hexagon-top-wood.glb",
+    "preview": "/game/previews/castle/tower-hexagon-top-wood.png",
+    "filename": "tower-hexagon-top-wood.glb",
+    "tags": [
+      "tower",
+      "hexagon",
+      "top",
+      "wood",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:tower-hexagon-top",
+    "name": "Tower Hexagon Top",
+    "category": "Buildings",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/tower-hexagon-top.glb",
+    "preview": "/game/previews/castle/tower-hexagon-top.png",
+    "filename": "tower-hexagon-top.glb",
+    "tags": [
+      "tower",
+      "hexagon",
+      "top",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:tower-slant-roof",
+    "name": "Tower Slant Roof",
+    "category": "Buildings",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/tower-slant-roof.glb",
+    "preview": "/game/previews/castle/tower-slant-roof.png",
+    "filename": "tower-slant-roof.glb",
+    "tags": [
+      "tower",
+      "slant",
+      "roof",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:tower-square-arch",
+    "name": "Tower Square Arch",
+    "category": "Walls & Fences",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/tower-square-arch.glb",
+    "preview": "/game/previews/castle/tower-square-arch.png",
+    "filename": "tower-square-arch.glb",
+    "tags": [
+      "tower",
+      "square",
+      "arch",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:tower-square-base-border",
+    "name": "Tower Square Base Border",
+    "category": "Buildings",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/tower-square-base-border.glb",
+    "preview": "/game/previews/castle/tower-square-base-border.png",
+    "filename": "tower-square-base-border.glb",
+    "tags": [
+      "tower",
+      "square",
+      "base",
+      "border",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:tower-square-base-color",
+    "name": "Tower Square Base Color",
+    "category": "Buildings",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/tower-square-base-color.glb",
+    "preview": "/game/previews/castle/tower-square-base-color.png",
+    "filename": "tower-square-base-color.glb",
+    "tags": [
+      "tower",
+      "square",
+      "base",
+      "color",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:tower-square-base",
+    "name": "Tower Square Base",
+    "category": "Buildings",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/tower-square-base.glb",
+    "preview": "/game/previews/castle/tower-square-base.png",
+    "filename": "tower-square-base.glb",
+    "tags": [
+      "tower",
+      "square",
+      "base",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:tower-square-mid-color",
+    "name": "Tower Square Mid Color",
+    "category": "Buildings",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/tower-square-mid-color.glb",
+    "preview": "/game/previews/castle/tower-square-mid-color.png",
+    "filename": "tower-square-mid-color.glb",
+    "tags": [
+      "tower",
+      "square",
+      "mid",
+      "color",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:tower-square-mid-door",
+    "name": "Tower Square Mid Door",
+    "category": "Buildings",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/tower-square-mid-door.glb",
+    "preview": "/game/previews/castle/tower-square-mid-door.png",
+    "filename": "tower-square-mid-door.glb",
+    "tags": [
+      "tower",
+      "square",
+      "mid",
+      "door",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:tower-square-mid-open-simple",
+    "name": "Tower Square Mid Open Simple",
+    "category": "Buildings",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/tower-square-mid-open-simple.glb",
+    "preview": "/game/previews/castle/tower-square-mid-open-simple.png",
+    "filename": "tower-square-mid-open-simple.glb",
+    "tags": [
+      "tower",
+      "square",
+      "mid",
+      "open",
+      "simple",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:tower-square-mid-open",
+    "name": "Tower Square Mid Open",
+    "category": "Buildings",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/tower-square-mid-open.glb",
+    "preview": "/game/previews/castle/tower-square-mid-open.png",
+    "filename": "tower-square-mid-open.glb",
+    "tags": [
+      "tower",
+      "square",
+      "mid",
+      "open",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:tower-square-mid-windows",
+    "name": "Tower Square Mid Windows",
+    "category": "Buildings",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/tower-square-mid-windows.glb",
+    "preview": "/game/previews/castle/tower-square-mid-windows.png",
+    "filename": "tower-square-mid-windows.glb",
+    "tags": [
+      "tower",
+      "square",
+      "mid",
+      "windows",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:tower-square-mid",
+    "name": "Tower Square Mid",
+    "category": "Buildings",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/tower-square-mid.glb",
+    "preview": "/game/previews/castle/tower-square-mid.png",
+    "filename": "tower-square-mid.glb",
+    "tags": [
+      "tower",
+      "square",
+      "mid",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:tower-square-roof",
+    "name": "Tower Square Roof",
+    "category": "Buildings",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/tower-square-roof.glb",
+    "preview": "/game/previews/castle/tower-square-roof.png",
+    "filename": "tower-square-roof.glb",
+    "tags": [
+      "tower",
+      "square",
+      "roof",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:tower-square-top-color",
+    "name": "Tower Square Top Color",
+    "category": "Buildings",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/tower-square-top-color.glb",
+    "preview": "/game/previews/castle/tower-square-top-color.png",
+    "filename": "tower-square-top-color.glb",
+    "tags": [
+      "tower",
+      "square",
+      "top",
+      "color",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:tower-square-top-roof-high-windows",
+    "name": "Tower Square Top Roof High Windows",
+    "category": "Buildings",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/tower-square-top-roof-high-windows.glb",
+    "preview": "/game/previews/castle/tower-square-top-roof-high-windows.png",
+    "filename": "tower-square-top-roof-high-windows.glb",
+    "tags": [
+      "tower",
+      "square",
+      "top",
+      "roof",
+      "high",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:tower-square-top-roof-high",
+    "name": "Tower Square Top Roof High",
+    "category": "Buildings",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/tower-square-top-roof-high.glb",
+    "preview": "/game/previews/castle/tower-square-top-roof-high.png",
+    "filename": "tower-square-top-roof-high.glb",
+    "tags": [
+      "tower",
+      "square",
+      "top",
+      "roof",
+      "high",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:tower-square-top-roof-rounded",
+    "name": "Tower Square Top Roof Rounded",
+    "category": "Buildings",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/tower-square-top-roof-rounded.glb",
+    "preview": "/game/previews/castle/tower-square-top-roof-rounded.png",
+    "filename": "tower-square-top-roof-rounded.glb",
+    "tags": [
+      "tower",
+      "square",
+      "top",
+      "roof",
+      "rounded",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:tower-square-top-roof",
+    "name": "Tower Square Top Roof",
+    "category": "Buildings",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/tower-square-top-roof.glb",
+    "preview": "/game/previews/castle/tower-square-top-roof.png",
+    "filename": "tower-square-top-roof.glb",
+    "tags": [
+      "tower",
+      "square",
+      "top",
+      "roof",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:tower-square-top",
+    "name": "Tower Square Top",
+    "category": "Buildings",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/tower-square-top.glb",
+    "preview": "/game/previews/castle/tower-square-top.png",
+    "filename": "tower-square-top.glb",
+    "tags": [
+      "tower",
+      "square",
+      "top",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:tower-square",
+    "name": "Tower Square",
+    "category": "Buildings",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/tower-square.glb",
+    "preview": "/game/previews/castle/tower-square.png",
+    "filename": "tower-square.glb",
+    "tags": [
+      "tower",
+      "square",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:tower-top",
+    "name": "Tower Top",
+    "category": "Buildings",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/tower-top.glb",
+    "preview": "/game/previews/castle/tower-top.png",
+    "filename": "tower-top.glb",
+    "tags": [
+      "tower",
+      "top",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:tree-large",
+    "name": "Tree Large",
+    "category": "Vegetation",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/tree-large.glb",
+    "preview": "/game/previews/castle/tree-large.png",
+    "filename": "tree-large.glb",
+    "tags": [
+      "tree",
+      "large",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:tree-log",
+    "name": "Tree Log",
+    "category": "Vegetation",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/tree-log.glb",
+    "preview": "/game/previews/castle/tree-log.png",
+    "filename": "tree-log.glb",
+    "tags": [
+      "tree",
+      "log",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:tree-small",
+    "name": "Tree Small",
+    "category": "Vegetation",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/tree-small.glb",
+    "preview": "/game/previews/castle/tree-small.png",
+    "filename": "tree-small.glb",
+    "tags": [
+      "tree",
+      "small",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:tree-trunk",
+    "name": "Tree Trunk",
+    "category": "Vegetation",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/tree-trunk.glb",
+    "preview": "/game/previews/castle/tree-trunk.png",
+    "filename": "tree-trunk.glb",
+    "tags": [
+      "tree",
+      "trunk",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:wall-corner-half-tower",
+    "name": "Wall Corner Half Tower",
+    "category": "Walls & Fences",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/wall-corner-half-tower.glb",
+    "preview": "/game/previews/castle/wall-corner-half-tower.png",
+    "filename": "wall-corner-half-tower.glb",
+    "tags": [
+      "wall",
+      "corner",
+      "half",
+      "tower",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:wall-corner-half",
+    "name": "Wall Corner Half",
+    "category": "Walls & Fences",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/wall-corner-half.glb",
+    "preview": "/game/previews/castle/wall-corner-half.png",
+    "filename": "wall-corner-half.glb",
+    "tags": [
+      "wall",
+      "corner",
+      "half",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:wall-corner-slant",
+    "name": "Wall Corner Slant",
+    "category": "Walls & Fences",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/wall-corner-slant.glb",
+    "preview": "/game/previews/castle/wall-corner-slant.png",
+    "filename": "wall-corner-slant.glb",
+    "tags": [
+      "wall",
+      "corner",
+      "slant",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:wall-corner",
+    "name": "Wall Corner",
+    "category": "Walls & Fences",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/wall-corner.glb",
+    "preview": "/game/previews/castle/wall-corner.png",
+    "filename": "wall-corner.glb",
+    "tags": [
+      "wall",
+      "corner",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:wall-doorway",
+    "name": "Wall Doorway",
+    "category": "Walls & Fences",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/wall-doorway.glb",
+    "preview": "/game/previews/castle/wall-doorway.png",
+    "filename": "wall-doorway.glb",
+    "tags": [
+      "wall",
+      "doorway",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:wall-half-modular",
+    "name": "Wall Half Modular",
+    "category": "Walls & Fences",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/wall-half-modular.glb",
+    "preview": "/game/previews/castle/wall-half-modular.png",
+    "filename": "wall-half-modular.glb",
+    "tags": [
+      "wall",
+      "half",
+      "modular",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:wall-half",
+    "name": "Wall Half",
+    "category": "Walls & Fences",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/wall-half.glb",
+    "preview": "/game/previews/castle/wall-half.png",
+    "filename": "wall-half.glb",
+    "tags": [
+      "wall",
+      "half",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:wall-narrow-corner",
+    "name": "Wall Narrow Corner",
+    "category": "Walls & Fences",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/wall-narrow-corner.glb",
+    "preview": "/game/previews/castle/wall-narrow-corner.png",
+    "filename": "wall-narrow-corner.glb",
+    "tags": [
+      "wall",
+      "narrow",
+      "corner",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:wall-narrow-gate",
+    "name": "Wall Narrow Gate",
+    "category": "Walls & Fences",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/wall-narrow-gate.glb",
+    "preview": "/game/previews/castle/wall-narrow-gate.png",
+    "filename": "wall-narrow-gate.glb",
+    "tags": [
+      "wall",
+      "narrow",
+      "gate",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:wall-narrow-stairs-rail",
+    "name": "Wall Narrow Stairs Rail",
+    "category": "Roads & Bridges",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/wall-narrow-stairs-rail.glb",
+    "preview": "/game/previews/castle/wall-narrow-stairs-rail.png",
+    "filename": "wall-narrow-stairs-rail.glb",
+    "tags": [
+      "wall",
+      "narrow",
+      "stairs",
+      "rail",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:wall-narrow-stairs",
+    "name": "Wall Narrow Stairs",
+    "category": "Walls & Fences",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/wall-narrow-stairs.glb",
+    "preview": "/game/previews/castle/wall-narrow-stairs.png",
+    "filename": "wall-narrow-stairs.glb",
+    "tags": [
+      "wall",
+      "narrow",
+      "stairs",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:wall-narrow-wood-fence",
+    "name": "Wall Narrow Wood Fence",
+    "category": "Walls & Fences",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/wall-narrow-wood-fence.glb",
+    "preview": "/game/previews/castle/wall-narrow-wood-fence.png",
+    "filename": "wall-narrow-wood-fence.glb",
+    "tags": [
+      "wall",
+      "narrow",
+      "wood",
+      "fence",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:wall-narrow-wood",
+    "name": "Wall Narrow Wood",
+    "category": "Walls & Fences",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/wall-narrow-wood.glb",
+    "preview": "/game/previews/castle/wall-narrow-wood.png",
+    "filename": "wall-narrow-wood.glb",
+    "tags": [
+      "wall",
+      "narrow",
+      "wood",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:wall-narrow",
+    "name": "Wall Narrow",
+    "category": "Walls & Fences",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/wall-narrow.glb",
+    "preview": "/game/previews/castle/wall-narrow.png",
+    "filename": "wall-narrow.glb",
+    "tags": [
+      "wall",
+      "narrow",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:wall-pillar",
+    "name": "Wall Pillar",
+    "category": "Walls & Fences",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/wall-pillar.glb",
+    "preview": "/game/previews/castle/wall-pillar.png",
+    "filename": "wall-pillar.glb",
+    "tags": [
+      "wall",
+      "pillar",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:wall-stud",
+    "name": "Wall Stud",
+    "category": "Walls & Fences",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/wall-stud.glb",
+    "preview": "/game/previews/castle/wall-stud.png",
+    "filename": "wall-stud.glb",
+    "tags": [
+      "wall",
+      "stud",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:wall-to-narrow",
+    "name": "Wall To Narrow",
+    "category": "Walls & Fences",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/wall-to-narrow.glb",
+    "preview": "/game/previews/castle/wall-to-narrow.png",
+    "filename": "wall-to-narrow.glb",
+    "tags": [
+      "wall",
+      "narrow",
+      "castle medieval"
+    ]
+  },
+  {
+    "id": "kenney-castle:wall",
+    "name": "Wall",
+    "category": "Walls & Fences",
+    "pack": "Kenney Castle Kit",
+    "packId": "kenney-castle",
+    "style": "Stylized Low Poly",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://kenney.nl/assets/castle-kit",
+    "model": "/game/kenney/castle/wall.glb",
+    "preview": "/game/previews/castle/wall.png",
+    "filename": "wall.glb",
+    "tags": [
+      "wall",
+      "castle medieval"
+    ]
   }
 ];

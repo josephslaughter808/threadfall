@@ -9,6 +9,8 @@ import { textureCatalog, type TextureAsset } from "../textures/texture-catalog.g
 import { sceneFromPreset, scenePresets, type SceneFeature, type SceneItem, type SceneState } from "./scene-presets";
 import styles from "./composer.module.css";
 
+type SceneCollider = { halfX: number; halfZ: number; offsetX: number; offsetZ: number };
+
 const quickTextureIds = ["polyhaven:forest_ground_04", "polyhaven:castle_brick_01", "polyhaven:brown_planks_04", "polyhaven:stone_tiles_02", "polyhaven:clay_roof_tiles", "polyhaven:rusty_metal_02", "polyhaven:brown_leather", "polyhaven:plastered_wall_03"];
 const quickTextures = quickTextureIds.map((id) => textureCatalog.find((texture) => texture.id === id)).filter((texture): texture is TextureAsset => Boolean(texture));
 
@@ -22,6 +24,7 @@ export default function SceneComposer() {
   const [directing, setDirecting] = useState(false);
   const [directorError, setDirectorError] = useState("");
   const [directorResult, setDirectorResult] = useState("");
+  const modelColliders = useRef(new Map<string, SceneCollider>());
   const selectedItem = scene.items.find((item) => item.id === selectedId) ?? null;
   const selectedAsset = selectedItem ? assetCatalog.find((asset) => asset.id === selectedItem.assetId) ?? null : null;
   const candidates = useMemo(() => {
@@ -62,7 +65,7 @@ export default function SceneComposer() {
     <section className={styles.composer}>
       <aside className={styles.libraryPanel}>
         <div className={styles.panelTitle}><span>01</span><div><small>ASSET REGISTRY</small><strong>Add to scene</strong></div></div>
-        <input className={styles.search} value={assetSearch} onChange={(event) => setAssetSearch(event.target.value)} placeholder="Search 496 models…" />
+        <input className={styles.search} value={assetSearch} onChange={(event) => setAssetSearch(event.target.value)} placeholder={`Search ${assetCatalog.length} models…`} />
         <div className={styles.assetResults}>{candidates.map((asset) => <button key={asset.id} onClick={() => addAsset(asset)}><img src={asset.preview} alt="" loading="lazy" /><span><strong>{asset.name}</strong><small>{asset.category}</small></span><b>+</b></button>)}</div>
       </aside>
 
@@ -70,10 +73,10 @@ export default function SceneComposer() {
         <div className={styles.stageTop}><span>{firstPerson ? "FIRST-PERSON EXPLORATION" : "LIVE WORLD PREVIEW"}</span><button id="enter-first-person" className={styles.exploreButton} onClick={() => setFirstPerson(true)}>{firstPerson ? "Exploring · Esc to exit" : "Enter first person"}</button></div>
         <Canvas shadows camera={{ position: [9, 7, 10], fov: 42 }}>
           <SceneLighting time={scene.time} weather={scene.weather} />
-          <Suspense fallback={null}><Ground textureId={scene.groundTextureId} terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} worldSize={scene.worldSize ?? 20} />{scene.name === "Stone Bridge Crossing" && <SceneStream terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} />}{scene.features && <SceneFeatures features={scene.features} terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} />}<SceneObjects items={scene.items} selectedId={selectedId} terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} onSelect={setSelectedId} /></Suspense>
+          <Suspense fallback={null}><Ground textureId={scene.groundTextureId} terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} worldSize={scene.worldSize ?? 20} />{scene.name === "Stone Bridge Crossing" && <SceneStream terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} />}{scene.features && <SceneFeatures features={scene.features} terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} />}<SceneObjects items={scene.items} selectedId={selectedId} terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} onSelect={setSelectedId} onCollider={(id, collider) => modelColliders.current.set(id, collider)} /></Suspense>
           <ContactShadows position={[0, .01, 0]} opacity={.32} scale={(scene.worldSize ?? 20) + 4} blur={2.5} far={18} />
           <gridHelper args={[scene.worldSize ?? 20, scene.worldSize ?? 20, "#807c73", "#aaa59a"]} position={[0, .015, 0]} />
-          <FirstPersonController active={firstPerson} items={scene.items} features={scene.features ?? []} worldSize={scene.worldSize ?? 20} spawn={scene.spawn} terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} onActiveChange={setFirstPerson} />
+          <FirstPersonController active={firstPerson} items={scene.items} features={scene.features ?? []} colliders={modelColliders.current} worldSize={scene.worldSize ?? 20} spawn={scene.spawn} terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} onActiveChange={setFirstPerson} />
           <OrbitControls makeDefault enabled={!firstPerson} minDistance={5} maxDistance={24} maxPolarAngle={Math.PI / 2.03} target={[0, 1, 0]} />
         </Canvas>
         <div className={styles.stageHint}>{firstPerson ? "WASD to move · Space to jump · Shift to run · Esc to edit" : "Drag to orbit · Scroll to zoom · Click a model to select"}</div>
@@ -113,7 +116,7 @@ function SceneLighting({ time, weather }: { time: string; weather: string }) {
   return <><color attach="background" args={[background]} /><fog attach="fog" args={[background, weather === "mist" ? 7 : 15, weather === "mist" ? 20 : 36]} /><ambientLight intensity={time === "night" ? .7 : 1.4} /><directionalLight castShadow intensity={intensity} color={light} position={[7, 12, 6]} shadow-mapSize={[1024, 1024]} /></>;
 }
 
-function FirstPersonController({ active, items, features, worldSize, spawn, terrainSeed, terrainAmplitude, onActiveChange }: { active: boolean; items: SceneItem[]; features: SceneFeature[]; worldSize: number; spawn?: [number, number]; terrainSeed: number; terrainAmplitude: number; onActiveChange: (active: boolean) => void }) {
+function FirstPersonController({ active, items, features, colliders, worldSize, spawn, terrainSeed, terrainAmplitude, onActiveChange }: { active: boolean; items: SceneItem[]; features: SceneFeature[]; colliders: Map<string, SceneCollider>; worldSize: number; spawn?: [number, number]; terrainSeed: number; terrainAmplitude: number; onActiveChange: (active: boolean) => void }) {
   const { camera } = useThree();
   const keys = useRef(new Set<string>());
   const verticalVelocity = useRef(0);
@@ -153,8 +156,8 @@ function FirstPersonController({ active, items, features, worldSize, spawn, terr
     if (movement.lengthSq()) {
       movement.normalize().multiplyScalar(speed * Math.min(delta, .05));
       const boundary = worldSize / 2 - .8; const nextX = Math.max(-boundary, Math.min(boundary, camera.position.x + movement.x)); const nextZ = Math.max(-boundary, Math.min(boundary, camera.position.z + movement.z));
-      if (!playerCollides(nextX, camera.position.z, items, features)) camera.position.x = nextX;
-      if (!playerCollides(camera.position.x, nextZ, items, features)) camera.position.z = nextZ;
+      if (!playerCollides(nextX, camera.position.z, items, features, colliders)) camera.position.x = nextX;
+      if (!playerCollides(camera.position.x, nextZ, items, features, colliders)) camera.position.z = nextZ;
     }
     const groundY = terrainHeight(camera.position.x, camera.position.z, terrainSeed, terrainAmplitude) + .58;
     if (!grounded.current) {
@@ -167,30 +170,32 @@ function FirstPersonController({ active, items, features, worldSize, spawn, terr
   return <PointerLockControls selector="#enter-first-person" onLock={() => onActiveChange(true)} onUnlock={() => onActiveChange(false)} />;
 }
 
-function playerCollides(x: number, z: number, items: SceneItem[], features: SceneFeature[]) {
+function playerCollides(x: number, z: number, items: SceneItem[], features: SceneFeature[], colliders: Map<string, SceneCollider>) {
   const playerRadius = .12;
   const itemCollision = items.some((item) => {
     const asset = assetCatalog.find((entry) => entry.id === item.assetId);
     if (!asset) return false;
     const identity = `${asset.id} ${asset.name} ${asset.category}`.toLowerCase();
     if (/bridge|grass|plant|bush|mushroom|flower|campfire|canoe_paddle|planks|sign|lantern/.test(identity)) return false;
-    let radius = .42;
-    if (/tree/.test(identity)) radius = .11;
-    if (/stump|column|obelisk|cactus/.test(identity)) radius = .22;
-    if (/rock|cliff|statue/.test(identity)) radius = .48;
-    if (/fence/.test(identity)) radius = .5;
-    if (/cart|tent|stall|fountain|wall|gate|building|house/.test(identity)) radius = .68;
     const dx = x - item.position[0]; const dz = z - item.position[2];
-    return dx * dx + dz * dz < (radius * item.scale + playerRadius) ** 2;
+    if (/tree/.test(identity)) return dx * dx + dz * dz < (.11 * item.scale + playerRadius) ** 2;
+    const collider = colliders.get(item.id);
+    if (collider) {
+      const yaw = item.rotationY * Math.PI / 180; const cosine = Math.cos(yaw); const sine = Math.sin(yaw);
+      const centerX = item.position[0] + (collider.offsetX * cosine + collider.offsetZ * sine) * item.scale;
+      const centerZ = item.position[2] + (-collider.offsetX * sine + collider.offsetZ * cosine) * item.scale;
+      const worldX = x - centerX; const worldZ = z - centerZ;
+      const localX = worldX * cosine - worldZ * sine; const localZ = worldX * sine + worldZ * cosine;
+      return Math.abs(localX) < collider.halfX * item.scale + playerRadius && Math.abs(localZ) < collider.halfZ * item.scale + playerRadius;
+    }
+    return dx * dx + dz * dz < (.42 * item.scale + playerRadius) ** 2;
   });
   if (itemCollision) return true;
   return features.some((feature) => {
     if (feature.type !== "castle-moat") return false;
     const radius = Math.hypot(x, z); const onBridge = z > 0 && Math.abs(x) < 1.3;
     const inMoat = radius > feature.moatInnerRadius && radius < feature.moatOuterRadius && !onBridge;
-    const nearWall = (Math.abs(Math.abs(x) - feature.wallRadius) < .3 && Math.abs(z) < feature.wallRadius + .2) || (Math.abs(Math.abs(z) - feature.wallRadius) < .3 && Math.abs(x) < feature.wallRadius + .2 && !(z > 0 && Math.abs(x) < 1.3));
-    const insideKeep = Math.abs(x) < 2.8 && Math.abs(z) < 2.8;
-    return inMoat || nearWall || insideKeep;
+    return inMoat;
   });
 }
 
@@ -207,15 +212,11 @@ function SceneFeatures({ features, terrainSeed, terrainAmplitude }: { features: 
 }
 
 function CastleMoatFeature({ feature, baseY }: { feature: Extract<SceneFeature, { type: "castle-moat" }>; baseY: number }) {
-  const blocks = Array.from({ length: 11 }, (_, index) => -5 + index);
-  const stone = "#77766d"; const darkStone = "#5f625e"; const water = "#477f91";
+  const water = "#477f91";
   return <group position={[0, baseY, 0]}>
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, .035, 0]}><ringGeometry args={[feature.moatInnerRadius, feature.moatOuterRadius, 96]} /><meshStandardMaterial color={water} transparent opacity={.84} roughness={.2} /></mesh>
-    {blocks.map((step) => <group key={`walls-${step}`}><mesh position={[step * 1.2, .8, -feature.wallRadius]}><boxGeometry args={[1.12, 1.6, .45]} /><meshStandardMaterial color={stone} roughness={.9} /></mesh>{Math.abs(step) > 1 && <mesh position={[step * 1.2, .8, feature.wallRadius]}><boxGeometry args={[1.12, 1.6, .45]} /><meshStandardMaterial color={stone} roughness={.9} /></mesh>}<mesh position={[-feature.wallRadius, .8, step * 1.2]}><boxGeometry args={[.45, 1.6, 1.12]} /><meshStandardMaterial color={stone} roughness={.9} /></mesh><mesh position={[feature.wallRadius, .8, step * 1.2]}><boxGeometry args={[.45, 1.6, 1.12]} /><meshStandardMaterial color={stone} roughness={.9} /></mesh></group>)}
-    {[[-feature.wallRadius,-feature.wallRadius],[-feature.wallRadius,feature.wallRadius],[feature.wallRadius,-feature.wallRadius],[feature.wallRadius,feature.wallRadius]].map(([x,z], index) => <mesh key={`tower-${index}`} position={[x,1.15,z]}><cylinderGeometry args={[.9,1.05,2.3,8]} /><meshStandardMaterial color={darkStone} roughness={.92} /></mesh>)}
-    <mesh position={[0,.7,(feature.moatInnerRadius + feature.moatOuterRadius) / 2]}><boxGeometry args={[2.5,.22,feature.moatOuterRadius-feature.moatInnerRadius+1.2]} /><meshStandardMaterial color="#74543b" roughness={.9} /></mesh>
-    <mesh position={[0,1.5,0]}><boxGeometry args={[4.8,3,4.8]} /><meshStandardMaterial color={stone} roughness={.9} /></mesh>
-    {[[-2.4,-2.4],[-2.4,2.4],[2.4,-2.4],[2.4,2.4]].map(([x,z], index) => <group key={`keep-tower-${index}`}><mesh position={[x,1.8,z]}><cylinderGeometry args={[.8,.95,3.6,8]} /><meshStandardMaterial color={darkStone} roughness={.92} /></mesh><mesh position={[x,3.85,z]}><coneGeometry args={[1.08,1.35,8]} /><meshStandardMaterial color="#70443b" roughness={.88} /></mesh></group>)}
+    <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, .012, 0]}><ringGeometry args={[feature.moatInnerRadius - .28, feature.moatOuterRadius + .3, 128]} /><meshStandardMaterial color="#403d34" roughness={1} /></mesh>
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, .038, 0]}><ringGeometry args={[feature.moatInnerRadius, feature.moatOuterRadius, 128]} /><meshStandardMaterial color={water} transparent opacity={.86} roughness={.16} metalness={.08} /></mesh>
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, .044, 0]}><ringGeometry args={[feature.moatInnerRadius + .08, feature.moatOuterRadius - .08, 128]} /><meshStandardMaterial color="#79b7c2" transparent opacity={.22} roughness={.08} /></mesh>
   </group>;
 }
 
@@ -235,13 +236,13 @@ function Ground({ textureId, terrainSeed, terrainAmplitude, worldSize }: { textu
   return <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} geometry={geometry}><meshStandardMaterial map={texture} roughness={1} /></mesh>;
 }
 
-function SceneObjects({ items, selectedId, terrainSeed, terrainAmplitude, onSelect }: { items: SceneItem[]; selectedId: string; terrainSeed: number; terrainAmplitude: number; onSelect: (id: string) => void }) {
+function SceneObjects({ items, selectedId, terrainSeed, terrainAmplitude, onSelect, onCollider }: { items: SceneItem[]; selectedId: string; terrainSeed: number; terrainAmplitude: number; onSelect: (id: string) => void; onCollider: (id: string, collider: SceneCollider) => void }) {
   return <>{items.map((item) => {
     const asset = assetCatalog.find((entry) => entry.id === item.assetId);
     const elevation = terrainHeight(item.position[0], item.position[2], terrainSeed, terrainAmplitude);
     const tilt = terrainTilt(item.position[0], item.position[2], terrainSeed, terrainAmplitude);
     const groundedItem = { ...item, position: [item.position[0], item.position[1] + elevation, item.position[2]] as [number, number, number] };
-    return asset ? <group key={item.id}><SceneModel item={groundedItem} asset={asset} terrainTilt={tilt} onSelect={() => onSelect(item.id)} />{item.id === selectedId && <mesh position={[item.position[0], elevation + .04, item.position[2]]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[.55 * item.scale, .65 * item.scale, 32]} /><meshBasicMaterial color="#d85143" /></mesh>}</group> : null;
+    return asset ? <group key={item.id}><SceneModel item={groundedItem} asset={asset} terrainTilt={tilt} onSelect={() => onSelect(item.id)} onCollider={(collider) => onCollider(item.id, collider)} />{item.id === selectedId && <mesh position={[item.position[0], elevation + .04, item.position[2]]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[.55 * item.scale, .65 * item.scale, 32]} /><meshBasicMaterial color="#d85143" /></mesh>}</group> : null;
   })}</>;
 }
 
@@ -262,8 +263,13 @@ function terrainTilt(x: number, z: number, seed: number, amplitude: number): [nu
   return [-Math.atan(slopeZ), Math.atan(slopeX)];
 }
 
-function SceneModel({ item, asset, terrainTilt, onSelect }: { item: SceneItem; asset: LibraryAsset; terrainTilt: [number, number]; onSelect: () => void }) {
-  return item.textureId ? <TexturedSceneModel item={item} asset={asset} terrainTilt={terrainTilt} onSelect={onSelect} /> : <OriginalSceneModel item={item} asset={asset} terrainTilt={terrainTilt} onSelect={onSelect} />;
+function SceneModel({ item, asset, terrainTilt, onSelect, onCollider }: { item: SceneItem; asset: LibraryAsset; terrainTilt: [number, number]; onSelect: () => void; onCollider: (collider: SceneCollider) => void }) {
+  return item.textureId ? <TexturedSceneModel item={item} asset={asset} terrainTilt={terrainTilt} onSelect={onSelect} onCollider={onCollider} /> : <OriginalSceneModel item={item} asset={asset} terrainTilt={terrainTilt} onSelect={onSelect} onCollider={onCollider} />;
+}
+
+function modelCollider(object: Object3D): SceneCollider {
+  const bounds = new Box3().setFromObject(object); const size = bounds.getSize(new Vector3()); const center = bounds.getCenter(new Vector3());
+  return { halfX: Math.max(.04, size.x / 2), halfZ: Math.max(.04, size.z / 2), offsetX: center.x, offsetZ: center.z };
 }
 
 function groundOffset(object: Object3D, scale: number) {
@@ -271,10 +277,11 @@ function groundOffset(object: Object3D, scale: number) {
   return Number.isFinite(minimum) ? -minimum * scale : 0;
 }
 
-function OriginalSceneModel({ item, asset, terrainTilt, onSelect }: { item: SceneItem; asset: LibraryAsset; terrainTilt: [number, number]; onSelect: () => void }) {
+function OriginalSceneModel({ item, asset, terrainTilt, onSelect, onCollider }: { item: SceneItem; asset: LibraryAsset; terrainTilt: [number, number]; onSelect: () => void; onCollider: (collider: SceneCollider) => void }) {
   const gltf = useGLTF(asset.model); const object = useMemo(() => gltf.scene.clone(true), [gltf.scene]);
   const baseOffset = useMemo(() => groundOffset(object, item.scale), [object, item.scale]);
   useEffect(() => repairImportedMaterials(object, asset), [object, asset]);
+  useEffect(() => onCollider(modelCollider(object)), [object, onCollider]);
   return <group position={item.position} rotation={[terrainTilt[0], 0, terrainTilt[1]]}><primitive object={object} position={[0, baseOffset, 0]} rotation={[0, item.rotationY * Math.PI / 180, 0]} scale={item.scale} onClick={(event: { stopPropagation: () => void }) => { event.stopPropagation(); onSelect(); }} /></group>;
 }
 
@@ -303,10 +310,11 @@ function repairImportedMaterials(object: Object3D, asset: LibraryAsset) {
   });
 }
 
-function TexturedSceneModel({ item, asset, terrainTilt, onSelect }: { item: SceneItem; asset: LibraryAsset; terrainTilt: [number, number]; onSelect: () => void }) {
+function TexturedSceneModel({ item, asset, terrainTilt, onSelect, onCollider }: { item: SceneItem; asset: LibraryAsset; terrainTilt: [number, number]; onSelect: () => void; onCollider: (collider: SceneCollider) => void }) {
   const gltf = useGLTF(asset.model); const textureAsset = textureCatalog.find((texture) => texture.id === item.textureId) ?? textureCatalog[0]; const texture = useTexture(textureAsset.texture);
   useEffect(() => { texture.wrapS = texture.wrapT = RepeatWrapping; texture.repeat.set(2, 2); texture.colorSpace = SRGBColorSpace; texture.needsUpdate = true; }, [texture]);
   const object = useMemo(() => { const clone = gltf.scene.clone(true); clone.traverse((child: Object3D) => { if (child instanceof Mesh) { child.castShadow = true; child.receiveShadow = true; child.material = new MeshStandardMaterial({ map: texture, roughness: .85 }); } }); return clone; }, [gltf.scene, texture]);
   const baseOffset = useMemo(() => groundOffset(object, item.scale), [object, item.scale]);
+  useEffect(() => onCollider(modelCollider(object)), [object, onCollider]);
   return <group position={item.position} rotation={[terrainTilt[0], 0, terrainTilt[1]]}><primitive object={object} position={[0, baseOffset, 0]} rotation={[0, item.rotationY * Math.PI / 180, 0]} scale={item.scale} onClick={(event: { stopPropagation: () => void }) => { event.stopPropagation(); onSelect(); }} /></group>;
 }
