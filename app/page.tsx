@@ -29,7 +29,7 @@ export default function Home() {
     { id: 1, name: "", role: "Companion", detail: "" },
   ]);
   const [boundaries, setBoundaries] = useState("");
-  const [openActions, setOpenActions] = useState(true);
+  const [playStyle, setPlayStyle] = useState<"guided" | "director">("guided");
   const [consequences, setConsequences] = useState(true);
   const [adventure, setAdventure] = useState<Adventure | null>(null);
   const [loading, setLoading] = useState(false);
@@ -72,7 +72,8 @@ export default function Home() {
               .filter((character) => character.name.trim())
               .map(({ name, role, detail }) => ({ name, role, detail })),
             boundaries,
-            openActions,
+            openActions: true,
+            playStyle,
             lastingConsequences: consequences,
           },
         }),
@@ -102,6 +103,7 @@ export default function Home() {
         <nav aria-label="Primary navigation">
           <a href="#how-it-works">How it works</a>
           <a href="#create">Create</a>
+          <a href="/lab">Asset Lab</a>
           <span className="prototype-tag">Prototype 01</span>
         </nav>
       </header>
@@ -248,11 +250,17 @@ export default function Home() {
               ))}
             </div>
 
+            <label className="field-label">Play style</label>
+            <div className="play-style-grid">
+              <button className={playStyle === "guided" ? "play-style active" : "play-style"} onClick={() => setPlayStyle("guided")} type="button" aria-pressed={playStyle === "guided"}>
+                <span>Guided Mode</span><small>Three suggested paths, plus the freedom to write your own.</small>
+              </button>
+              <button className={playStyle === "director" ? "play-style active" : "play-style"} onClick={() => setPlayStyle("director")} type="button" aria-pressed={playStyle === "director"}>
+                <span>Director Mode</span><small>No choices. Every action and direction must come from you.</small>
+              </button>
+            </div>
+
             <div className="toggle-list">
-              <label>
-                <span><strong>Open actions</strong><small>Write your own response instead of choosing a suggested path.</small></span>
-                <input checked={openActions} onChange={(event) => setOpenActions(event.target.checked)} type="checkbox" />
-              </label>
               <label>
                 <span><strong>Lasting consequences</strong><small>Failure, injury, betrayal, and permanent character loss are possible.</small></span>
                 <input checked={consequences} onChange={(event) => setConsequences(event.target.checked)} type="checkbox" />
@@ -365,19 +373,20 @@ function GameView({
           ) : (
             <div className="action-panel">
               <p className="action-label">What do you do?</p>
-              <div className="story-choices">
-                {current.choices.map((choice, index) => (
-                  <button disabled={loading} key={choice} onClick={() => takeAction(choice)} type="button">
-                    <span>{String(index + 1).padStart(2, "0")}</span>{choice}<b>→</b>
-                  </button>
-                ))}
-              </div>
-              {adventure.setup.openActions && (
-                <form className="custom-action" onSubmit={(event) => { event.preventDefault(); void takeAction(customAction); }}>
-                  <label htmlFor="custom-action">Or pull a different thread</label>
-                  <div><input id="custom-action" value={customAction} onChange={(event) => setCustomAction(event.target.value)} placeholder="Describe what you attempt…" maxLength={500} /><button disabled={loading || !customAction.trim()} type="submit">Send</button></div>
-                </form>
+              {adventure.setup.playStyle !== "director" && (
+                <div className="story-choices">
+                  {current.choices.map((choice, index) => (
+                    <button disabled={loading} key={choice} onClick={() => takeAction(choice)} type="button">
+                      <span>{String(index + 1).padStart(2, "0")}</span>{choice}<b>→</b>
+                    </button>
+                  ))}
+                </div>
               )}
+              <form className={adventure.setup.playStyle === "director" ? "custom-action director-action" : "custom-action"} onSubmit={(event) => { event.preventDefault(); void takeAction(customAction); }}>
+                <label htmlFor="custom-action">{adventure.setup.playStyle === "director" ? "Your direction" : "Or pull a different thread"}</label>
+                {adventure.setup.playStyle === "director" && <p>What do you do, say, investigate, or attempt?</p>}
+                <div><input autoFocus={adventure.setup.playStyle === "director"} id="custom-action" value={customAction} onChange={(event) => setCustomAction(event.target.value)} placeholder="Describe what you attempt…" maxLength={500} /><button disabled={loading || !customAction.trim()} type="submit">{adventure.setup.playStyle === "director" ? "Pull the thread" : "Send"}</button></div>
+              </form>
               {loading && <div className="loom-loading"><i></i><span>The world is remembering…</span></div>}
               {error && <p className="form-error" role="alert">{error}</p>}
             </div>

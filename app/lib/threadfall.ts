@@ -8,6 +8,7 @@ export type AdventureSetup = {
   boundaries: string;
   openActions: boolean;
   lastingConsequences: boolean;
+  playStyle: "guided" | "director";
 };
 
 export type GameState = {
@@ -219,6 +220,7 @@ export function validateSetup(value: unknown): AdventureSetup {
     boundaries: optionalText(input.boundaries, 600),
     openActions: Boolean(input.openActions),
     lastingConsequences: Boolean(input.lastingConsequences),
+    playStyle: input.playStyle === "director" ? "director" : "guided",
   };
 }
 
@@ -260,4 +262,3 @@ function normalize(value: string): string {
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
-

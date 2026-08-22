@@ -76,7 +76,8 @@ async function createAdventure(input: unknown) {
         beginInMotion: true,
         establishImmediateDecision: true,
         revealSecretToPlayer: false,
-        choiceCount: 3,
+        choiceCount: setup.playStyle === "director" ? 0 : 3,
+        choicesMustBeEmpty: setup.playStyle === "director",
       },
     },
   });
@@ -122,6 +123,9 @@ async function continueAdventure(input: unknown, actionInput: unknown) {
         chapter: current.state.chapter,
         expectedTotalTurns: adventure.setup.length === "A brief tale" ? "5-8" : adventure.setup.length === "An epic" ? "14-22" : "8-14",
       },
+      playStyleRule: adventure.setup.playStyle === "director"
+        ? "Return an empty choices array. The player authors every action."
+        : "Return exactly three distinct suggested choices.",
     },
   });
 
