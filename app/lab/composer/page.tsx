@@ -6,23 +6,14 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { Mesh, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, type Object3D } from "three";
 import { assetCatalog, type LibraryAsset } from "../asset-catalog.generated";
 import { textureCatalog, type TextureAsset } from "../textures/texture-catalog.generated";
+import { sceneFromPreset, scenePresets, type SceneItem, type SceneState } from "./scene-presets";
 import styles from "./composer.module.css";
 
-type SceneItem = { id: string; assetId: string; textureId: string; position: [number, number, number]; rotationY: number; scale: number; interaction: string };
-type SceneState = { name: string; environment: string; time: string; weather: string; groundTextureId: string; items: SceneItem[] };
-
-const forestPreset: SceneItem[] = [
-  { id: "tree-a", assetId: "kenney-nature:tree_pineDefaultA", textureId: "", position: [-3, 0, -2], rotationY: 15, scale: 1, interaction: "none" },
-  { id: "tree-b", assetId: "kenney-nature:tree_pineDefaultB", textureId: "", position: [3, 0, -2], rotationY: -20, scale: 1, interaction: "none" },
-  { id: "campfire", assetId: "kenney-nature:campfire_stones", textureId: "", position: [0, 0, 0], rotationY: 0, scale: 1, interaction: "inspect" },
-  { id: "cart", assetId: "kenney-fantasy-town:cart", textureId: "", position: [2.2, 0, 1.7], rotationY: -45, scale: 1, interaction: "search" },
-  { id: "wall", assetId: "kenney-fantasy-town:wall-broken", textureId: "polyhaven:castle_brick_01", position: [-2.2, 0, 1.5], rotationY: 30, scale: 1, interaction: "none" },
-];
 const quickTextureIds = ["polyhaven:forest_ground_04", "polyhaven:castle_brick_01", "polyhaven:brown_planks_04", "polyhaven:stone_tiles_02", "polyhaven:clay_roof_tiles", "polyhaven:rusty_metal_02", "polyhaven:brown_leather", "polyhaven:plastered_wall_03"];
 const quickTextures = quickTextureIds.map((id) => textureCatalog.find((texture) => texture.id === id)).filter((texture): texture is TextureAsset => Boolean(texture));
 
 export default function SceneComposer() {
-  const [scene, setScene] = useState<SceneState>({ name: "Forest Crossroads", environment: "woodland", time: "dusk", weather: "clear", groundTextureId: "polyhaven:forest_ground_04", items: forestPreset });
+  const [scene, setScene] = useState<SceneState>(() => sceneFromPreset(scenePresets[0]));
   const [selectedId, setSelectedId] = useState("campfire");
   const [assetSearch, setAssetSearch] = useState("");
   const [saved, setSaved] = useState(false);
@@ -45,10 +36,12 @@ export default function SceneComposer() {
   const saveScene = () => { localStorage.setItem("threadfall.scene-composer", JSON.stringify(scene)); setSaved(true); window.setTimeout(() => setSaved(false), 1800); };
   const loadScene = () => { const stored = localStorage.getItem("threadfall.scene-composer"); if (stored) { const parsed = JSON.parse(stored) as SceneState; setScene(parsed); setSelectedId(parsed.items[0]?.id ?? ""); } };
   const exportScene = () => { const url = URL.createObjectURL(new Blob([JSON.stringify(scene, null, 2)], { type: "application/json" })); const link = document.createElement("a"); link.href = url; link.download = `${scene.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "threadfall-scene"}.json`; link.click(); URL.revokeObjectURL(url); };
+  const loadPreset = (presetId: string) => { const preset = scenePresets.find((entry) => entry.id === presetId); if (preset) { const next = sceneFromPreset(preset); setScene(next); setSelectedId(next.items[0]?.id ?? ""); } };
 
   return <main className={styles.shell}>
     <header className={styles.header}><a className={styles.brand} href="/"><span>T</span> THREADFALL</a><nav><a href="/lab">Models</a><a href="/lab/textures">Textures</a><a className={styles.active} href="/lab/composer">Composer</a></nav><a href="/">Return to story</a></header>
     <section className={styles.titlebar}><div><p>WORLD SYSTEMS / SCENE 001</p><h1>Scene Composer</h1></div><div className={styles.sceneActions}><button onClick={loadScene}>Load saved</button><button onClick={saveScene}>{saved ? "Saved ✓" : "Save locally"}</button><button onClick={exportScene}>Export JSON</button></div></section>
+    <section className={styles.locationLibrary}><div className={styles.locationHeading}><div><p>LOCATION TEMPLATES</p><h2>20 worlds to build from.</h2></div><span>Load any scene, then change every object and material.</span></div><div className={styles.locationGrid}>{scenePresets.map((preset, index) => { const hero = assetCatalog.find((asset) => asset.id === preset.heroAssetId); return <button className={scene.name === preset.name ? styles.activeLocation : ""} key={preset.id} onClick={() => loadPreset(preset.id)}><div><img src={hero?.preview} alt="" loading="lazy" /><b>{String(index + 1).padStart(2, "0")}</b></div><small>{preset.environment} · {preset.time}</small><strong>{preset.name}</strong><p>{preset.description}</p><span>{preset.items.length} objects · Load scene →</span></button>; })}</div></section>
 
     <section className={styles.composer}>
       <aside className={styles.libraryPanel}>
