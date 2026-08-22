@@ -1,5 +1,6 @@
 export type SceneItem = { id: string; assetId: string; textureId: string; position: [number, number, number]; rotationY: number; scale: number; interaction: string };
-export type SceneState = { name: string; environment: string; time: string; weather: string; groundTextureId: string; terrainSeed: number; terrainAmplitude: number; items: SceneItem[] };
+export type SceneFeature = { type: "castle-moat"; wallRadius: number; moatInnerRadius: number; moatOuterRadius: number };
+export type SceneState = { name: string; environment: string; time: string; weather: string; groundTextureId: string; terrainSeed: number; terrainAmplitude: number; worldSize?: number; spawn?: [number, number]; features?: SceneFeature[]; items: SceneItem[] };
 export type ScenePreset = SceneState & { id: string; description: string; heroAssetId: string };
 
 const I = (id: string, assetId: string, x: number, z: number, rotationY = 0, scale = 1, interaction = "none", textureId = ""): SceneItem => ({ id, assetId, textureId, position: [x, 0, z], rotationY, scale, interaction });

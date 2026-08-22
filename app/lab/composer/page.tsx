@@ -6,7 +6,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Box3, Mesh, MeshStandardMaterial, PlaneGeometry, RepeatWrapping, SRGBColorSpace, Vector3, type Object3D } from "three";
 import { assetCatalog, type LibraryAsset } from "../asset-catalog.generated";
 import { textureCatalog, type TextureAsset } from "../textures/texture-catalog.generated";
-import { sceneFromPreset, scenePresets, type SceneItem, type SceneState } from "./scene-presets";
+import { sceneFromPreset, scenePresets, type SceneFeature, type SceneItem, type SceneState } from "./scene-presets";
 import styles from "./composer.module.css";
 
 const quickTextureIds = ["polyhaven:forest_ground_04", "polyhaven:castle_brick_01", "polyhaven:brown_planks_04", "polyhaven:stone_tiles_02", "polyhaven:clay_roof_tiles", "polyhaven:rusty_metal_02", "polyhaven:brown_leather", "polyhaven:plastered_wall_03"];
@@ -70,10 +70,10 @@ export default function SceneComposer() {
         <div className={styles.stageTop}><span>{firstPerson ? "FIRST-PERSON EXPLORATION" : "LIVE WORLD PREVIEW"}</span><button id="enter-first-person" className={styles.exploreButton} onClick={() => setFirstPerson(true)}>{firstPerson ? "Exploring · Esc to exit" : "Enter first person"}</button></div>
         <Canvas shadows camera={{ position: [9, 7, 10], fov: 42 }}>
           <SceneLighting time={scene.time} weather={scene.weather} />
-          <Suspense fallback={null}><Ground textureId={scene.groundTextureId} terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} />{scene.name === "Stone Bridge Crossing" && <SceneStream terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} />}<SceneObjects items={scene.items} selectedId={selectedId} terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} onSelect={setSelectedId} /></Suspense>
-          <ContactShadows position={[0, .01, 0]} opacity={.32} scale={24} blur={2.5} far={12} />
-          <gridHelper args={[20, 20, "#807c73", "#aaa59a"]} position={[0, .015, 0]} />
-          <FirstPersonController active={firstPerson} items={scene.items} terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} onActiveChange={setFirstPerson} />
+          <Suspense fallback={null}><Ground textureId={scene.groundTextureId} terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} worldSize={scene.worldSize ?? 20} />{scene.name === "Stone Bridge Crossing" && <SceneStream terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} />}{scene.features && <SceneFeatures features={scene.features} terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} />}<SceneObjects items={scene.items} selectedId={selectedId} terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} onSelect={setSelectedId} /></Suspense>
+          <ContactShadows position={[0, .01, 0]} opacity={.32} scale={(scene.worldSize ?? 20) + 4} blur={2.5} far={18} />
+          <gridHelper args={[scene.worldSize ?? 20, scene.worldSize ?? 20, "#807c73", "#aaa59a"]} position={[0, .015, 0]} />
+          <FirstPersonController active={firstPerson} items={scene.items} features={scene.features ?? []} worldSize={scene.worldSize ?? 20} spawn={scene.spawn} terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} onActiveChange={setFirstPerson} />
           <OrbitControls makeDefault enabled={!firstPerson} minDistance={5} maxDistance={24} maxPolarAngle={Math.PI / 2.03} target={[0, 1, 0]} />
         </Canvas>
         <div className={styles.stageHint}>{firstPerson ? "WASD to move · Space to jump · Shift to run · Esc to edit" : "Drag to orbit · Scroll to zoom · Click a model to select"}</div>
@@ -113,7 +113,7 @@ function SceneLighting({ time, weather }: { time: string; weather: string }) {
   return <><color attach="background" args={[background]} /><fog attach="fog" args={[background, weather === "mist" ? 7 : 15, weather === "mist" ? 20 : 36]} /><ambientLight intensity={time === "night" ? .7 : 1.4} /><directionalLight castShadow intensity={intensity} color={light} position={[7, 12, 6]} shadow-mapSize={[1024, 1024]} /></>;
 }
 
-function FirstPersonController({ active, items, terrainSeed, terrainAmplitude, onActiveChange }: { active: boolean; items: SceneItem[]; terrainSeed: number; terrainAmplitude: number; onActiveChange: (active: boolean) => void }) {
+function FirstPersonController({ active, items, features, worldSize, spawn, terrainSeed, terrainAmplitude, onActiveChange }: { active: boolean; items: SceneItem[]; features: SceneFeature[]; worldSize: number; spawn?: [number, number]; terrainSeed: number; terrainAmplitude: number; onActiveChange: (active: boolean) => void }) {
   const { camera } = useThree();
   const keys = useRef(new Set<string>());
   const verticalVelocity = useRef(0);
@@ -124,7 +124,8 @@ function FirstPersonController({ active, items, terrainSeed, terrainAmplitude, o
 
   useEffect(() => {
     if (!active) { keys.current.clear(); verticalVelocity.current = 0; grounded.current = true; return; }
-    camera.position.set(0, terrainHeight(0, 4, terrainSeed, terrainAmplitude) + .58, 4);
+    const [spawnX, spawnZ] = spawn ?? [0, 4];
+    camera.position.set(spawnX, terrainHeight(spawnX, spawnZ, terrainSeed, terrainAmplitude) + .58, spawnZ);
     camera.lookAt(0, terrainHeight(0, 0, terrainSeed, terrainAmplitude) + .58, 0);
     const keyDown = (event: KeyboardEvent) => {
       keys.current.add(event.code);
@@ -151,10 +152,9 @@ function FirstPersonController({ active, items, terrainSeed, terrainAmplitude, o
     const speed = keys.current.has("ShiftLeft") || keys.current.has("ShiftRight") ? 4 : 2.2;
     if (movement.lengthSq()) {
       movement.normalize().multiplyScalar(speed * Math.min(delta, .05));
-      const nextX = Math.max(-9.2, Math.min(9.2, camera.position.x + movement.x));
-      const nextZ = Math.max(-9.2, Math.min(9.2, camera.position.z + movement.z));
-      if (!playerCollides(nextX, camera.position.z, items)) camera.position.x = nextX;
-      if (!playerCollides(camera.position.x, nextZ, items)) camera.position.z = nextZ;
+      const boundary = worldSize / 2 - .8; const nextX = Math.max(-boundary, Math.min(boundary, camera.position.x + movement.x)); const nextZ = Math.max(-boundary, Math.min(boundary, camera.position.z + movement.z));
+      if (!playerCollides(nextX, camera.position.z, items, features)) camera.position.x = nextX;
+      if (!playerCollides(camera.position.x, nextZ, items, features)) camera.position.z = nextZ;
     }
     const groundY = terrainHeight(camera.position.x, camera.position.z, terrainSeed, terrainAmplitude) + .58;
     if (!grounded.current) {
@@ -167,20 +167,30 @@ function FirstPersonController({ active, items, terrainSeed, terrainAmplitude, o
   return <PointerLockControls selector="#enter-first-person" onLock={() => onActiveChange(true)} onUnlock={() => onActiveChange(false)} />;
 }
 
-function playerCollides(x: number, z: number, items: SceneItem[]) {
-  const playerRadius = .16;
-  return items.some((item) => {
+function playerCollides(x: number, z: number, items: SceneItem[], features: SceneFeature[]) {
+  const playerRadius = .12;
+  const itemCollision = items.some((item) => {
     const asset = assetCatalog.find((entry) => entry.id === item.assetId);
     if (!asset) return false;
     const identity = `${asset.id} ${asset.name} ${asset.category}`.toLowerCase();
     if (/bridge|grass|plant|bush|mushroom|flower|campfire|canoe_paddle|planks|sign|lantern/.test(identity)) return false;
     let radius = .42;
-    if (/tree|stump|column|obelisk|cactus/.test(identity)) radius = .25;
+    if (/tree/.test(identity)) radius = .11;
+    if (/stump|column|obelisk|cactus/.test(identity)) radius = .22;
     if (/rock|cliff|statue/.test(identity)) radius = .48;
     if (/fence/.test(identity)) radius = .5;
     if (/cart|tent|stall|fountain|wall|gate|building|house/.test(identity)) radius = .68;
     const dx = x - item.position[0]; const dz = z - item.position[2];
     return dx * dx + dz * dz < (radius * item.scale + playerRadius) ** 2;
+  });
+  if (itemCollision) return true;
+  return features.some((feature) => {
+    if (feature.type !== "castle-moat") return false;
+    const radius = Math.hypot(x, z); const onBridge = z > 0 && Math.abs(x) < 1.3;
+    const inMoat = radius > feature.moatInnerRadius && radius < feature.moatOuterRadius && !onBridge;
+    const nearWall = (Math.abs(Math.abs(x) - feature.wallRadius) < .3 && Math.abs(z) < feature.wallRadius + .2) || (Math.abs(Math.abs(z) - feature.wallRadius) < .3 && Math.abs(x) < feature.wallRadius + .2 && !(z > 0 && Math.abs(x) < 1.3));
+    const insideKeep = Math.abs(x) < 2.8 && Math.abs(z) < 2.8;
+    return inMoat || nearWall || insideKeep;
   });
 }
 
@@ -192,19 +202,36 @@ function SceneStream({ terrainSeed, terrainAmplitude }: { terrainSeed: number; t
   </group>;
 }
 
-function Ground({ textureId, terrainSeed, terrainAmplitude }: { textureId: string; terrainSeed: number; terrainAmplitude: number }) {
+function SceneFeatures({ features, terrainSeed, terrainAmplitude }: { features: SceneFeature[]; terrainSeed: number; terrainAmplitude: number }) {
+  return <>{features.map((feature, index) => feature.type === "castle-moat" ? <CastleMoatFeature key={index} feature={feature} baseY={terrainHeight(0, 0, terrainSeed, terrainAmplitude)} /> : null)}</>;
+}
+
+function CastleMoatFeature({ feature, baseY }: { feature: Extract<SceneFeature, { type: "castle-moat" }>; baseY: number }) {
+  const blocks = Array.from({ length: 11 }, (_, index) => -5 + index);
+  const stone = "#77766d"; const darkStone = "#5f625e"; const water = "#477f91";
+  return <group position={[0, baseY, 0]}>
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, .035, 0]}><ringGeometry args={[feature.moatInnerRadius, feature.moatOuterRadius, 96]} /><meshStandardMaterial color={water} transparent opacity={.84} roughness={.2} /></mesh>
+    {blocks.map((step) => <group key={`walls-${step}`}><mesh position={[step * 1.2, .8, -feature.wallRadius]}><boxGeometry args={[1.12, 1.6, .45]} /><meshStandardMaterial color={stone} roughness={.9} /></mesh>{Math.abs(step) > 1 && <mesh position={[step * 1.2, .8, feature.wallRadius]}><boxGeometry args={[1.12, 1.6, .45]} /><meshStandardMaterial color={stone} roughness={.9} /></mesh>}<mesh position={[-feature.wallRadius, .8, step * 1.2]}><boxGeometry args={[.45, 1.6, 1.12]} /><meshStandardMaterial color={stone} roughness={.9} /></mesh><mesh position={[feature.wallRadius, .8, step * 1.2]}><boxGeometry args={[.45, 1.6, 1.12]} /><meshStandardMaterial color={stone} roughness={.9} /></mesh></group>)}
+    {[[-feature.wallRadius,-feature.wallRadius],[-feature.wallRadius,feature.wallRadius],[feature.wallRadius,-feature.wallRadius],[feature.wallRadius,feature.wallRadius]].map(([x,z], index) => <mesh key={`tower-${index}`} position={[x,1.15,z]}><cylinderGeometry args={[.9,1.05,2.3,8]} /><meshStandardMaterial color={darkStone} roughness={.92} /></mesh>)}
+    <mesh position={[0,.7,(feature.moatInnerRadius + feature.moatOuterRadius) / 2]}><boxGeometry args={[2.5,.22,feature.moatOuterRadius-feature.moatInnerRadius+1.2]} /><meshStandardMaterial color="#74543b" roughness={.9} /></mesh>
+    <mesh position={[0,1.5,0]}><boxGeometry args={[4.8,3,4.8]} /><meshStandardMaterial color={stone} roughness={.9} /></mesh>
+    {[[-2.4,-2.4],[-2.4,2.4],[2.4,-2.4],[2.4,2.4]].map(([x,z], index) => <group key={`keep-tower-${index}`}><mesh position={[x,1.8,z]}><cylinderGeometry args={[.8,.95,3.6,8]} /><meshStandardMaterial color={darkStone} roughness={.92} /></mesh><mesh position={[x,3.85,z]}><coneGeometry args={[1.08,1.35,8]} /><meshStandardMaterial color="#70443b" roughness={.88} /></mesh></group>)}
+  </group>;
+}
+
+function Ground({ textureId, terrainSeed, terrainAmplitude, worldSize }: { textureId: string; terrainSeed: number; terrainAmplitude: number; worldSize: number }) {
   const asset = textureCatalog.find((texture) => texture.id === textureId) ?? textureCatalog[0];
   const texture = useTexture(asset.texture);
   useEffect(() => { texture.wrapS = texture.wrapT = RepeatWrapping; texture.repeat.set(8, 8); texture.colorSpace = SRGBColorSpace; texture.needsUpdate = true; }, [texture]);
   const geometry = useMemo(() => {
-    const plane = new PlaneGeometry(20, 20, 48, 48);
+    const plane = new PlaneGeometry(worldSize, worldSize, 64, 64);
     const positions = plane.attributes.position;
     for (let index = 0; index < positions.count; index++) {
       const x = positions.getX(index); const z = -positions.getY(index);
       positions.setZ(index, terrainHeight(x, z, terrainSeed, terrainAmplitude));
     }
     positions.needsUpdate = true; plane.computeVertexNormals(); return plane;
-  }, [terrainSeed, terrainAmplitude]);
+  }, [terrainSeed, terrainAmplitude, worldSize]);
   return <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} geometry={geometry}><meshStandardMaterial map={texture} roughness={1} /></mesh>;
 }
 

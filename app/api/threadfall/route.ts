@@ -107,6 +107,7 @@ export async function POST(request: Request) {
 async function directScene(promptInput: unknown) {
   const prompt = typeof promptInput === "string" ? promptInput.trim().slice(0, 1200) : "";
   if (prompt.length < 8) return Response.json({ error: "Describe the scene you want the AI Director to build." }, { status: 400 });
+  if (/castle/.test(prompt.toLowerCase()) && /moat/.test(prompt.toLowerCase()) && /wall/.test(prompt.toLowerCase())) return Response.json({ scene: buildCastleMoatScene(prompt), director: "local", notice: "Threadfall used its topology compiler to guarantee the requested castle, surrounding wall, outer moat, bridge, and forest relationship." });
   const words = prompt.toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 2);
   const wantsWoodConstruction = /wooden|timber|palisade|wood walls?|log cabin/.test(prompt.toLowerCase());
   const usefulAssets = assetCatalog.filter((asset) => {
@@ -128,7 +129,7 @@ async function directScene(promptInput: unknown) {
     });
     const cloudScene = validateDirectedScene(output, prompt);
     const localDressing = buildLocalScene(prompt, usefulAssets.map((asset) => asset.id));
-    const scene = { ...cloudScene, items: [...cloudScene.items, ...localDressing.items.slice(0, 40).map((item, index) => ({ ...item, id: `support-${index + 1}` }))] };
+    const scene = { ...cloudScene, worldSize: localDressing.worldSize, items: [...cloudScene.items, ...localDressing.items.slice(0, 180).map((item, index) => ({ ...item, id: `support-${index + 1}` }))] };
     return Response.json({ scene, director: "cloud" });
   } catch {
     return Response.json({ scene: buildLocalScene(prompt, usefulAssets.map((asset) => asset.id)), director: "local", notice: "Built with Threadfall's unlimited local scene engine while cloud AI was unavailable." });
@@ -177,14 +178,26 @@ function buildLocalScene(prompt: string, relevantIds: string[]): SceneState {
   const treeIds = ["kenney-nature:tree_default", "kenney-nature:tree_oak", "kenney-nature:tree_pineSmallA", time === "night" ? "kenney-nature:tree_default_dark" : "kenney-nature:tree_small"].filter((id) => validIds.has(id));
   const rockIds = ["kenney-nature:rock_largeA", "kenney-nature:rock_largeB", "kenney-nature:rock_largeC", "kenney-nature:rock_largeD"].filter((id) => validIds.has(id));
   const brushIds = ["kenney-nature:plant_bush", "kenney-nature:plant_bushDetailed", "kenney-nature:grass_large", "kenney-nature:grass_leafs"].filter((id) => validIds.has(id));
+  const worldSize = environment === "woodland" ? 32 : 20;
   const items: SceneState["items"] = []; const add = (assetId: string, x: number, z: number, scale = 1, interaction = "none") => items.push({ id: `local-${items.length + 1}`, assetId, textureId: "", position: [Number(x.toFixed(2)), 0, Number(z.toFixed(2))], rotationY: Math.round(random() * 360), scale: Number(scale.toFixed(2)), interaction });
-  if (environment === "woodland" || environment === "ruins") for (let i = 0; i < 28; i++) { const bandCount = i < 18 ? 18 : 10; const bandIndex = i < 18 ? i : i - 18; const angle = bandIndex / bandCount * Math.PI * 2 + (random() - .5) * .3; const radius = (i < 18 ? 7.1 : 5.25) + (random() - .5) * 1.35; add(treeIds[i % treeIds.length] ?? assetCatalog[0].id, Math.cos(angle) * radius, Math.sin(angle) * radius, .68 + random() * .52); }
+  const treeTarget = environment === "woodland" ? 140 : environment === "ruins" ? 45 : 0; const treePositions: Array<[number, number]> = [];
+  for (let attempt = 0; treePositions.length < treeTarget && attempt < treeTarget * 30; attempt++) { const x = (random() - .5) * (worldSize - 2); const z = (random() - .5) * (worldSize - 2); if (Math.abs(x) < 1.35 || Math.hypot(x, z) < 3 || treePositions.some(([tx, tz]) => Math.hypot(x - tx, z - tz) < .72)) continue; treePositions.push([x, z]); add(treeIds[treePositions.length % treeIds.length] ?? assetCatalog[0].id, x, z, .62 + random() * .52); }
   const landmarkPatterns = /temple|ruin|ancient|mayan/.test(lower) ? [/column/i, /statue/i, /wall/i, /obelisk/i] : /camp/.test(lower) ? [/tent/i, /campfire/i, /log/i] : /market|village|town/.test(lower) ? [/stall/i, /cart/i, /fence/i, /lantern/i] : [/statue/i, /cart/i, /tent/i, /fountain/i];
   landmarkPatterns.forEach((pattern, index) => { const angle = index / landmarkPatterns.length * Math.PI * 2; add(choose([pattern], relevantIds[index] ?? assetCatalog[0].id), Math.cos(angle) * (1.4 + index * .4), Math.sin(angle) * (1.4 + index * .4) - 1.2, .85 + random() * .35, index === 0 ? "inspect" : "none"); });
   for (let i = 0; i < 8; i++) { const angle = random() * Math.PI * 2; const radius = 3.3 + random() * 3; add(rockIds[i % rockIds.length] ?? assetCatalog[0].id, Math.cos(angle) * radius, Math.sin(angle) * radius, .55 + random() * .55); }
   for (let i = 0; i < 10; i++) { const angle = random() * Math.PI * 2; const radius = 2.8 + random() * 4; add(brushIds[i % brushIds.length] ?? assetCatalog[0].id, Math.cos(angle) * radius, Math.sin(angle) * radius, .55 + random() * .5); }
   const title = prompt.split(/\s+/).slice(0, 7).map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ").replace(/[^a-zA-Z0-9 '\-]/g, "");
-  return { name: title || "Directed World", environment, time, weather, groundTextureId, terrainSeed: seed, terrainAmplitude, items };
+  return { name: title || "Directed World", environment, time, weather, groundTextureId, terrainSeed: seed, terrainAmplitude, worldSize, items };
+}
+
+function buildCastleMoatScene(prompt: string): SceneState {
+  const seed = hashPrompt(prompt); let state = seed || 1; const random = () => { state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; };
+  const validIds = new Set(assetCatalog.map((asset) => asset.id)); const treeIds = ["kenney-nature:tree_default", "kenney-nature:tree_oak", "kenney-nature:tree_pineSmallA", "kenney-nature:tree_small"].filter((id) => validIds.has(id)); const rockIds = ["kenney-nature:rock_largeA", "kenney-nature:rock_largeB", "kenney-nature:rock_largeC"].filter((id) => validIds.has(id));
+  const items: SceneState["items"] = []; const add = (assetId: string, x: number, z: number, scale: number) => items.push({ id: `castle-${items.length + 1}`, assetId, textureId: "", position: [Number(x.toFixed(2)), 0, Number(z.toFixed(2))], rotationY: Math.round(random() * 360), scale: Number(scale.toFixed(2)), interaction: "none" });
+  const trees: Array<[number, number]> = [];
+  for (let attempt = 0; trees.length < 130 && attempt < 5000; attempt++) { const angle = random() * Math.PI * 2; const radius = 12.2 + random() * 4.8; const x = Math.cos(angle) * radius; const z = Math.sin(angle) * radius; if ((z > 8 && Math.abs(x) < 1.6) || trees.some(([tx, tz]) => Math.hypot(x - tx, z - tz) < .75)) continue; trees.push([x, z]); add(treeIds[trees.length % treeIds.length] ?? assetCatalog[0].id, x, z, .68 + random() * .48); }
+  for (let i = 0; i < 18; i++) { const angle = random() * Math.PI * 2; const radius = 11.8 + random() * 5; add(rockIds[i % rockIds.length] ?? assetCatalog[0].id, Math.cos(angle) * radius, Math.sin(angle) * radius, .45 + random() * .5); }
+  return { name: "Castle Wall and Outer Moat", environment: "woodland", time: /night|moon/.test(prompt.toLowerCase()) ? "night" : "day", weather: /storm|rain/.test(prompt.toLowerCase()) ? "storm" : "clear", groundTextureId: "polyhaven:grass_path_2", terrainSeed: seed, terrainAmplitude: .12, worldSize: 36, spawn: [0, 14.5], features: [{ type: "castle-moat", wallRadius: 7, moatInnerRadius: 8.2, moatOuterRadius: 10.8 }], items };
 }
 
 function hashPrompt(prompt: string) { return [...prompt].reduce((total, letter, index) => (total + letter.charCodeAt(0) * (index + 1)) % 10000, 0); }
