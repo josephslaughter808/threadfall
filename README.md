@@ -99,7 +99,6 @@ Open the local URL shown in the terminal. A Groq key is optional because the loc
 ```bash
 npm run build
 npm test
-npm run lint
 ```
 
 ## Roadmap
