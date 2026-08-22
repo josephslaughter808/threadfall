@@ -5,7 +5,29 @@ export type ScenePreset = SceneState & { id: string; description: string; heroAs
 const I = (id: string, assetId: string, x: number, z: number, rotationY = 0, scale = 1, interaction = "none", textureId = ""): SceneItem => ({ id, assetId, textureId, position: [x, 0, z], rotationY, scale, interaction });
 const N = (name: string) => `kenney-nature:${name}`;
 const T = (name: string) => `kenney-fantasy-town:${name}`;
-const P = (id: string, name: string, description: string, environment: string, time: string, weather: string, groundTextureId: string, heroAssetId: string, items: SceneItem[]): ScenePreset => ({ id, name, description, environment, time, weather, groundTextureId, terrainSeed: [...id].reduce((total, letter) => total + letter.charCodeAt(0), 0), terrainAmplitude: environment === "woodland" ? 1.35 : environment === "ruins" ? 1.1 : environment === "village" ? .8 : .9, heroAssetId, items });
+const terrainProfiles: Record<string, number> = {
+  "forest-crossroads": .65,
+  "abandoned-camp": .8,
+  "ruined-square": .12,
+  "merchant-road": .22,
+  "stone-crossing": 1.05,
+  "pine-watch": 1.4,
+  "desert-waystation": .3,
+  "rocky-pass": 1.5,
+  "moonlit-ruins": .38,
+  "hidden-grove": .7,
+  "riverside-camp": .42,
+  "fort-gate": .28,
+  "old-quarry": 1.25,
+  "mushroom-hollow": .72,
+  "lantern-alley": .08,
+  "collapsed-causeway": .95,
+  "woodland-shrine": .62,
+  "cart-ambush": .52,
+  "cliffside-trail": 1.65,
+  "forgotten-fountain": .14,
+};
+const P = (id: string, name: string, description: string, environment: string, time: string, weather: string, groundTextureId: string, heroAssetId: string, items: SceneItem[]): ScenePreset => ({ id, name, description, environment, time, weather, groundTextureId, terrainSeed: [...id].reduce((total, letter) => total + letter.charCodeAt(0), 0), terrainAmplitude: terrainProfiles[id] ?? .6, heroAssetId, items });
 
 export const scenePresets: ScenePreset[] = [
   P("forest-crossroads", "Forest Crossroads", "A quiet junction where several stories can begin.", "woodland", "dusk", "clear", "polyhaven:forest_ground_04", N("tree_pineDefaultA"), [I("tree-a",N("tree_pineDefaultA"),-3,-2,15),I("tree-b",N("tree_pineDefaultB"),3,-2,-20),I("fire",N("campfire_stones"),0,0,0,1,"inspect"),I("cart",T("cart"),2.2,1.7,-45,1,"search"),I("wall",T("wall-broken"),-2.2,1.5,30,1,"none","polyhaven:castle_brick_01")]),
