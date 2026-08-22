@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useState } from "react";
+import type { Adventure } from "./lib/threadfall";
 
 type Character = {
   id: number;
@@ -30,12 +31,9 @@ export default function Home() {
   const [boundaries, setBoundaries] = useState("");
   const [openActions, setOpenActions] = useState(true);
   const [consequences, setConsequences] = useState(true);
-  const [submitted, setSubmitted] = useState(false);
-
-  const supportingNames = useMemo(
-    () => characters.map((character) => character.name.trim()).filter(Boolean),
-    [characters],
-  );
+  const [adventure, setAdventure] = useState<Adventure | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   function updateCharacter(id: number, field: keyof Omit<Character, "id">, value: string) {
     setCharacters((current) =>
@@ -54,12 +52,44 @@ export default function Home() {
     setCharacters((current) => current.filter((character) => character.id !== id));
   }
 
-  function beginAdventure(event: FormEvent<HTMLFormElement>) {
+  async function beginAdventure(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSubmitted(true);
-    window.setTimeout(() => {
-      document.getElementById("adventure-brief")?.scrollIntoView({ behavior: "smooth", block: "center" });
-    }, 50);
+    setLoading(true);
+    setError("");
+    try {
+      const response = await fetch("/api/threadfall", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "create",
+          setup: {
+            genre,
+            premise: theme,
+            tone,
+            length,
+            protagonist: { name: hero, detail: heroDetail },
+            characters: characters
+              .filter((character) => character.name.trim())
+              .map(({ name, role, detail }) => ({ name, role, detail })),
+            boundaries,
+            openActions,
+            lastingConsequences: consequences,
+          },
+        }),
+      });
+      const payload = await response.json() as { adventure?: Adventure; error?: string };
+      if (!response.ok || !payload.adventure) throw new Error(payload.error || "The opening could not be woven.");
+      setAdventure(payload.adventure);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "The opening could not be woven.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  if (adventure) {
+    return <GameView adventure={adventure} onAdventureChange={setAdventure} onExit={() => setAdventure(null)} />;
   }
 
   return (
@@ -238,28 +268,12 @@ export default function Home() {
               <span>THREADFALL / ADVENTURE 001</span>
               <p>Your world will remain editable before the first scene begins.</p>
             </div>
-            <button type="submit">Weave the opening <span>→</span></button>
+            <button type="submit" disabled={loading}>
+              {loading ? "The loom is turning…" : "Weave the opening"} <span>{loading ? "✦" : "→"}</span>
+            </button>
           </div>
+          {error && <p className="form-error" role="alert">{error}</p>}
         </form>
-
-        {submitted && (
-          <section className="adventure-brief" id="adventure-brief" aria-live="polite">
-            <p className="eyebrow">The loom is ready</p>
-            <h2>{theme.trim() || "An unnamed world waits in the dark."}</h2>
-            <div className="brief-grid">
-              <div><span>Genre</span><strong>{genre}</strong></div>
-              <div><span>Tone</span><strong>{tone}</strong></div>
-              <div><span>Length</span><strong>{length}</strong></div>
-              <div><span>Protagonist</span><strong>{hero}</strong></div>
-            </div>
-            <p className="brief-copy">
-              {hero}, {heroDetail.toLowerCase()}, enters a {tone.toLowerCase()} {genre.toLowerCase()} tale
-              {supportingNames.length ? ` alongside ${supportingNames.join(" and ")}` : " alone"}.
-              {consequences ? " Every decision will leave a permanent mark." : " The journey will favor discovery over permanent loss."}
-            </p>
-            <div className="brief-status"><span></span> AI narrative engine not yet connected</div>
-          </section>
-        )}
       </section>
 
       <footer>
@@ -267,6 +281,109 @@ export default function Home() {
         <p>An experiment in memory, consequence, and living narrative.</p>
         <span>© 2026 / PROTOTYPE</span>
       </footer>
+    </main>
+  );
+}
+
+function GameView({
+  adventure,
+  onAdventureChange,
+  onExit,
+}: {
+  adventure: Adventure;
+  onAdventureChange: (adventure: Adventure) => void;
+  onExit: () => void;
+}) {
+  const [customAction, setCustomAction] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const current = adventure.scenes[adventure.scenes.length - 1];
+  const state = current.state;
+
+  async function takeAction(action: string) {
+    if (!action.trim() || loading) return;
+    setLoading(true);
+    setError("");
+    try {
+      const response = await fetch("/api/threadfall", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "turn", adventure, action }),
+      });
+      const payload = await response.json() as { adventure?: Adventure; error?: string };
+      if (!response.ok || !payload.adventure) throw new Error(payload.error || "The next thread could not be found.");
+      onAdventureChange(payload.adventure);
+      setCustomAction("");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "The next thread could not be found.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <main className="game-shell">
+      <header className="game-header">
+        <div className="brand"><span className="brand-mark" aria-hidden="true">T</span><span>THREADFALL</span></div>
+        <div className="game-progress"><span>Chapter {state.chapter}</span><i></i><span>Turn {state.turn}</span></div>
+        <button type="button" onClick={onExit}>Leave adventure</button>
+      </header>
+
+      <div className="game-layout">
+        <aside className="story-rail">
+          <p className="eyebrow">Current thread</p>
+          <h1>{adventure.title}</h1>
+          <p className="story-synopsis">{adventure.synopsis}</p>
+          <dl>
+            <div><dt>Location</dt><dd>{state.location}</dd></div>
+            <div><dt>Inventory</dt><dd>{state.inventory.length ? state.inventory.join(" · ") : "Nothing carried"}</dd></div>
+            <div><dt>Open threads</dt><dd>{state.unresolvedThreads.length}</dd></div>
+          </dl>
+          {Object.keys(state.relationships).length > 0 && (
+            <div className="relationships">
+              <span>Relationships</span>
+              {Object.entries(state.relationships).map(([name, value]) => (
+                <div key={name}><label>{name}</label><i><b style={{ width: `${(value + 100) / 2}%` }}></b></i></div>
+              ))}
+            </div>
+          )}
+        </aside>
+
+        <section className="scene-panel" aria-live="polite">
+          <div className="scene-meta"><span>{String(state.turn).padStart(2, "0")}</span><i></i><span>{state.location}</span></div>
+          <h2>{current.endingTitle || current.heading}</h2>
+          <div className="scene-prose">
+            {current.prose.split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+          </div>
+
+          {current.storyComplete ? (
+            <div className="ending-card">
+              <p className="eyebrow">Your thread is complete</p>
+              <button type="button" onClick={onExit}>Begin another adventure</button>
+            </div>
+          ) : (
+            <div className="action-panel">
+              <p className="action-label">What do you do?</p>
+              <div className="story-choices">
+                {current.choices.map((choice, index) => (
+                  <button disabled={loading} key={choice} onClick={() => takeAction(choice)} type="button">
+                    <span>{String(index + 1).padStart(2, "0")}</span>{choice}<b>→</b>
+                  </button>
+                ))}
+              </div>
+              {adventure.setup.openActions && (
+                <form className="custom-action" onSubmit={(event) => { event.preventDefault(); void takeAction(customAction); }}>
+                  <label htmlFor="custom-action">Or pull a different thread</label>
+                  <div><input id="custom-action" value={customAction} onChange={(event) => setCustomAction(event.target.value)} placeholder="Describe what you attempt…" maxLength={500} /><button disabled={loading || !customAction.trim()} type="submit">Send</button></div>
+                </form>
+              )}
+              {loading && <div className="loom-loading"><i></i><span>The world is remembering…</span></div>}
+              {error && <p className="form-error" role="alert">{error}</p>}
+            </div>
+          )}
+        </section>
+      </div>
     </main>
   );
 }
