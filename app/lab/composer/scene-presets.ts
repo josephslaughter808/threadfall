@@ -43,17 +43,24 @@ function environmentDressing(preset: ScenePreset): SceneItem[] {
   const rock = (index: number, x: number, z: number, scale = 1) => I(`d-rock-${index}`, N(["rock_largeA", "rock_largeB", "rock_largeC", "rock_largeD"][(seed + index) % 4]), x, z, rotate(index + 20), scale);
   const grass = (index: number, x: number, z: number, scale = 1) => I(`d-brush-${index}`, N(["grass", "grass_large", "grass_leafs", "plant_flatTall"][(seed + index) % 4]), x, z, rotate(index + 30), scale);
   const hill = (index: number, x: number, z: number, scale = 1) => I(`d-hill-${index}`, N(index % 2 ? "cliff_blockSlope_rock" : "cliff_large_rock"), x, z, rotate(index + 40), scale, "none", "polyhaven:rocky_terrain");
-  const treeRing = (count: number, start: number, radius: number) => Array.from({ length: count }, (_, offset) => {
+  const treeRing = (count: number, start: number, radius: number, scaleFactor = 1) => Array.from({ length: count }, (_, offset) => {
     const index = start + offset;
     const angle = (offset / count) * Math.PI * 2 + (seed % 19) * .031;
     const variedRadius = radius + ((index * 7 + seed) % 5) * .28;
     const x = Number((Math.cos(angle) * variedRadius).toFixed(2));
     const z = Number((Math.sin(angle) * variedRadius).toFixed(2));
-    const scale = .82 + ((index * 11 + seed) % 7) * .07;
+    const scale = (.82 + ((index * 11 + seed) % 7) * .07) * scaleFactor;
     return tree(index, x, z, scale);
   });
-  const woodlandTrees = [...treeRing(26, 1, 7.2), ...treeRing(14, 27, 5.25)];
-  const boundaryTrees = treeRing(24, 1, 7.1);
+  const woodlandTrees = [
+    ...treeRing(38, 1, 8.05, 1.05),
+    ...treeRing(24, 39, 6.25, .94),
+    ...treeRing(14, 63, 4.65, .72),
+  ];
+  const boundaryTrees = [
+    ...treeRing(30, 1, 8.05),
+    ...treeRing(16, 31, 6.15, .82),
+  ];
 
   if (preset.id === "desert-waystation") return [
     I("d-cactus-1",N("cactus_tall"),-6,-4,rotate(1),1.1),I("d-cactus-2",N("cactus_short"),6,3,rotate(2),.9),I("d-cactus-3",N("cactus_tall"),5,-6,rotate(3),.8),
