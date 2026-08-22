@@ -1,9 +1,9 @@
 "use client";
 
-import { Canvas } from "@react-three/fiber";
-import { ContactShadows, OrbitControls, useGLTF, useTexture } from "@react-three/drei";
-import { Suspense, useEffect, useMemo, useState } from "react";
-import { Box3, Mesh, MeshStandardMaterial, PlaneGeometry, RepeatWrapping, SRGBColorSpace, type Object3D } from "three";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { ContactShadows, OrbitControls, PointerLockControls, useGLTF, useTexture } from "@react-three/drei";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Box3, Mesh, MeshStandardMaterial, PlaneGeometry, RepeatWrapping, SRGBColorSpace, Vector3, type Object3D } from "three";
 import { assetCatalog, type LibraryAsset } from "../asset-catalog.generated";
 import { textureCatalog, type TextureAsset } from "../textures/texture-catalog.generated";
 import { sceneFromPreset, scenePresets, type SceneItem, type SceneState } from "./scene-presets";
@@ -17,6 +17,7 @@ export default function SceneComposer() {
   const [selectedId, setSelectedId] = useState("campfire");
   const [assetSearch, setAssetSearch] = useState("");
   const [saved, setSaved] = useState(false);
+  const [firstPerson, setFirstPerson] = useState(false);
   const selectedItem = scene.items.find((item) => item.id === selectedId) ?? null;
   const selectedAsset = selectedItem ? assetCatalog.find((asset) => asset.id === selectedItem.assetId) ?? null : null;
   const candidates = useMemo(() => {
@@ -51,15 +52,16 @@ export default function SceneComposer() {
       </aside>
 
       <div className={styles.stage}>
-        <div className={styles.stageTop}><span>LIVE WORLD PREVIEW</span><b>{scene.items.length} objects · select an object to edit</b></div>
+        <div className={styles.stageTop}><span>{firstPerson ? "FIRST-PERSON EXPLORATION" : "LIVE WORLD PREVIEW"}</span><button id="enter-first-person" className={styles.exploreButton} onClick={() => setFirstPerson(true)}>{firstPerson ? "Exploring · Esc to exit" : "Enter first person"}</button></div>
         <Canvas shadows camera={{ position: [9, 7, 10], fov: 42 }}>
           <SceneLighting time={scene.time} weather={scene.weather} />
           <Suspense fallback={null}><Ground textureId={scene.groundTextureId} terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} /><SceneObjects items={scene.items} selectedId={selectedId} terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} onSelect={setSelectedId} /></Suspense>
           <ContactShadows position={[0, .01, 0]} opacity={.32} scale={24} blur={2.5} far={12} />
           <gridHelper args={[20, 20, "#807c73", "#aaa59a"]} position={[0, .015, 0]} />
-          <OrbitControls makeDefault minDistance={5} maxDistance={24} maxPolarAngle={Math.PI / 2.03} target={[0, 1, 0]} />
+          <FirstPersonController active={firstPerson} terrainSeed={scene.terrainSeed} terrainAmplitude={scene.terrainAmplitude} onActiveChange={setFirstPerson} />
+          <OrbitControls makeDefault enabled={!firstPerson} minDistance={5} maxDistance={24} maxPolarAngle={Math.PI / 2.03} target={[0, 1, 0]} />
         </Canvas>
-        <div className={styles.stageHint}>Drag to orbit · Scroll to zoom · Click a model to select</div>
+        <div className={styles.stageHint}>{firstPerson ? "WASD to move · Mouse to look · Shift to run · Esc to edit" : "Drag to orbit · Scroll to zoom · Click a model to select"}</div>
       </div>
 
       <aside className={styles.controlPanel}>
@@ -94,6 +96,43 @@ function SceneLighting({ time, weather }: { time: string; weather: string }) {
   const colors: Record<string, [string, string, number]> = { day: ["#b8c6c3", "#fff1d2", 3], dusk: ["#8f8a91", "#ffbd7a", 2.4], night: ["#182332", "#809bd0", 1.5] };
   const [background, light, intensity] = colors[time] ?? colors.day;
   return <><color attach="background" args={[background]} /><fog attach="fog" args={[background, weather === "mist" ? 7 : 15, weather === "mist" ? 20 : 36]} /><ambientLight intensity={time === "night" ? .7 : 1.4} /><directionalLight castShadow intensity={intensity} color={light} position={[7, 12, 6]} shadow-mapSize={[1024, 1024]} /></>;
+}
+
+function FirstPersonController({ active, terrainSeed, terrainAmplitude, onActiveChange }: { active: boolean; terrainSeed: number; terrainAmplitude: number; onActiveChange: (active: boolean) => void }) {
+  const { camera } = useThree();
+  const keys = useRef(new Set<string>());
+  const forward = useMemo(() => new Vector3(), []);
+  const right = useMemo(() => new Vector3(), []);
+  const movement = useMemo(() => new Vector3(), []);
+
+  useEffect(() => {
+    if (!active) { keys.current.clear(); return; }
+    camera.position.set(0, terrainHeight(0, 4, terrainSeed, terrainAmplitude) + 1.65, 4);
+    camera.lookAt(0, terrainHeight(0, 0, terrainSeed, terrainAmplitude) + 1.65, 0);
+    const keyDown = (event: KeyboardEvent) => keys.current.add(event.code);
+    const keyUp = (event: KeyboardEvent) => keys.current.delete(event.code);
+    window.addEventListener("keydown", keyDown);
+    window.addEventListener("keyup", keyUp);
+    return () => { window.removeEventListener("keydown", keyDown); window.removeEventListener("keyup", keyUp); keys.current.clear(); };
+  }, [active, camera, terrainSeed, terrainAmplitude]);
+
+  useFrame((_, delta) => {
+    if (!active) return;
+    camera.getWorldDirection(forward); forward.y = 0; forward.normalize();
+    right.crossVectors(forward, camera.up).normalize();
+    movement.set(0, 0, 0);
+    if (keys.current.has("KeyW") || keys.current.has("ArrowUp")) movement.add(forward);
+    if (keys.current.has("KeyS") || keys.current.has("ArrowDown")) movement.sub(forward);
+    if (keys.current.has("KeyD") || keys.current.has("ArrowRight")) movement.add(right);
+    if (keys.current.has("KeyA") || keys.current.has("ArrowLeft")) movement.sub(right);
+    const speed = keys.current.has("ShiftLeft") || keys.current.has("ShiftRight") ? 6.5 : 3.5;
+    if (movement.lengthSq()) camera.position.addScaledVector(movement.normalize(), speed * Math.min(delta, .05));
+    camera.position.x = Math.max(-9.2, Math.min(9.2, camera.position.x));
+    camera.position.z = Math.max(-9.2, Math.min(9.2, camera.position.z));
+    camera.position.y = terrainHeight(camera.position.x, camera.position.z, terrainSeed, terrainAmplitude) + 1.65;
+  });
+
+  return <PointerLockControls selector="#enter-first-person" onLock={() => onActiveChange(true)} onUnlock={() => onActiveChange(false)} />;
 }
 
 function Ground({ textureId, terrainSeed, terrainAmplitude }: { textureId: string; terrainSeed: number; terrainAmplitude: number }) {
